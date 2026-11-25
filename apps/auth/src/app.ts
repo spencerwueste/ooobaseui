@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { auth, pool } from './auth.ts'
 import { env } from './env.ts'
+import { platform } from './platform.ts'
 
 export const app = new Hono()
 
@@ -13,6 +14,7 @@ app.use('/api/auth/*', cors({
   credentials: true,
 }))
 
+app.route('/api/auth/platform', platform)
 app.all('/api/auth/*', c => auth.handler(c.req.raw))
 
 app.get('/health', async c => {

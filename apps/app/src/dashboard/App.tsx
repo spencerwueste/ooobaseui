@@ -14,6 +14,7 @@ const RequestDetail = lazy(() => import('./routes/RequestDetail'))
 const Reports = lazy(() => import('./routes/Reports'))
 const Team = lazy(() => import('./routes/Team'))
 const Settings = lazy(() => import('./routes/Settings'))
+const Admin = lazy(() => import('./routes/Admin'))
 
 const NotFound = () => (
   <Page crumbs={[{ label: 'Not found' }]}>
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/reports" component={Reports} />
         <Route path="/team" component={Team} />
         <Route path="/settings" component={Settings} />
+        <Route path="/admin" component={Admin} />
         <Route path="*" component={NotFound} />
       </Route>
     </Router>

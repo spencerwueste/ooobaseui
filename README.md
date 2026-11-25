@@ -32,8 +32,9 @@ pnpm dev:auth       # http://localhost:8788  (the app reaches it at /api/auth)
 pnpm build          # landing + app
 ```
 
-Sign in at http://localhost:4322/app as `owner@example.com` (password in `apps/auth/src/seed.ts`), or create an
-account. Invitation and reset links are printed in the auth service's console.
+Sign in at http://localhost:4322/app as **`base@base.test`** with password **`base`**: the local platform admin
+(every organization, every user, the Admin page). Or as the demo owner `owner@example.com` (password in
+`apps/auth/src/seed.ts`), or create an account. Invitation and reset links are printed in the auth service's console.
 
 Set `PUBLIC_LANDING_URL` and `PUBLIC_APP_URL` when deploying so cross-links point at the right hosts.
 

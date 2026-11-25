@@ -51,7 +51,8 @@ if (toBeCreated.length || toBeAdded.length) {
   console.log(`auth: migrated (${[...toBeCreated.map(t => `+${t.table}`), ...toBeAdded.map(t => `~${t.table}`)].join(' ')})`)
 }
 
-const { seed } = await import('./seed.ts')
+const { seed, ensureDevAdmin } = await import('./seed.ts')
 await seed(auth, pool)
+await ensureDevAdmin(auth, pool)
 await pool.end()
 console.log('auth: database ready')

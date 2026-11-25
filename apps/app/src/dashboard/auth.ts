@@ -1,12 +1,15 @@
 // The app's side of sign-in. The auth service (apps/auth) answers at /api/auth on this same origin (proxied in dev),
 // so the session cookie is first-party and every call just works.
 import { createAuthClient } from 'better-auth/solid'
-import { organizationClient } from 'better-auth/client/plugins'
+import { adminClient, organizationClient } from 'better-auth/client/plugins'
 import { createMemo, createResource, createRoot } from 'solid-js'
 
 export const authClient = createAuthClient({
-  plugins: [organizationClient({ teams: { enabled: true } })],
+  plugins: [organizationClient({ teams: { enabled: true } }), adminClient()],
 })
+
+/** A platform administrator (user.role = 'admin' on the auth service), as opposed to an organization's owner or admin. */
+export const isPlatformAdmin = () => (account.session().data?.user as { role?: string | null } | undefined)?.role === 'admin'
 
 export type Workspace = { id: string; name: string; organizationId: string; isDefault?: boolean }
 export type Org = { id: string; name: string; slug: string }

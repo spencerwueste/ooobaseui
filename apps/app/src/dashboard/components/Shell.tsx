@@ -19,7 +19,8 @@ import Users from 'lucide-solid/icons/users'
 import Settings from 'lucide-solid/icons/settings'
 import BookOpen from 'lucide-solid/icons/book-open'
 import Globe from 'lucide-solid/icons/globe'
-import { account, authClient, roleLabel } from '../auth'
+import ShieldCheck from 'lucide-solid/icons/shield-check'
+import { account, authClient, isPlatformAdmin, roleLabel } from '../auth'
 import { OrgSwitcher } from './OrgSwitcher'
 import { Onboarding } from '../routes/AuthPages'
 
@@ -34,6 +35,10 @@ const SECTIONS: { id: string; label: string; items: Item[] }[] = [
   { id: 'workspace', label: 'Workspace', items: [
     { href: '/team', text: 'Team', icon: Users },
     { href: '/settings', text: 'Settings', icon: Settings },
+  ] },
+  // Shown only to platform administrators (see `sections` in Shell).
+  { id: 'platform', label: 'Platform', items: [
+    { href: '/admin', text: 'Admin', icon: ShieldCheck },
   ] },
   { id: 'help', label: 'Help', items: [
     { href: '/docs', text: 'Docs', icon: BookOpen, external: true },
@@ -82,7 +87,7 @@ export function Shell(props: ParentProps) {
         </div>
 
         <div class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-3">
-          <For each={SECTIONS}>{s => (
+          <For each={SECTIONS.filter(s => s.id !== 'platform' || isPlatformAdmin())}>{s => (
             <div class="mb-3">
               <p class={cx('m-0 mb-1 flex h-5 items-center px-2.5 text-[0.75rem] font-medium uppercase tracking-[0.06em] text-muted-foreground/70 transition-[margin,opacity] duration-200 ease-linear', icons() && '-mt-6 mb-0 opacity-0')}>{s.label}</p>
               <ul class="m-0 flex list-none flex-col gap-0.5 p-0">

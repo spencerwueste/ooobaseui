@@ -29,6 +29,12 @@ Mail (invitations, password resets) is printed to this service's console until `
 
 ## Demo data
 
+**`base@base.test` / `base`** is the local **platform administrator** (`user.role = 'admin'`), created on every
+`db:setup` and made an owner of every organization that exists then. `.test` is a reserved testing domain, and the
+4-character password only works because it's written directly (sign-up and password changes require 10). Set
+`SEED_DEV_ADMIN=false` anywhere real. A platform admin gets Better Auth's admin endpoints (`/api/auth/admin/*`) and
+`/api/auth/platform/*` (`src/platform.ts`): every organization, and opening any of them.
+
 `src/seed.ts` seeds an empty database with two accounts (the password is in that file):
 
 - `owner@example.com`: owner of **Acme Inc** (workspaces Acme Inc, Finance) and **Globex** (Globex)

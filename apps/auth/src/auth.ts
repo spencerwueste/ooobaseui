@@ -4,7 +4,7 @@
 // any backend can verify against the published key set (/api/auth/jwks).
 import { betterAuth } from 'better-auth'
 import { APIError } from 'better-auth/api'
-import { jwt, organization } from 'better-auth/plugins'
+import { admin, jwt, organization } from 'better-auth/plugins'
 import { Pool } from 'pg'
 import { env } from './env.ts'
 import { INVITATION_EXPIRY_HOURS, invitationMail, resetPasswordMail, sendMail, verifyEmailMail } from './mailer.ts'
@@ -59,6 +59,11 @@ export const auth = betterAuth({
   advanced: { ipAddress: { ipAddressHeaders: ['x-real-ip', 'x-forwarded-for'] } },
 
   plugins: [
+    // Platform administrators: a `role` of `admin` on the user row. They get Better Auth's admin endpoints (list
+    // users, ban, set role, impersonate…) and the /api/auth/platform routes in platform.ts (every organization, and
+    // opening any of them). Everyone else is `user`. Not an organization role: that's member.role.
+    admin({ defaultRole: 'user', adminRoles: ['admin'], impersonationSessionDuration: 30 * 60 }),
+
     organization({
       ac,
       roles,
