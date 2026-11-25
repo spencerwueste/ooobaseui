@@ -12,46 +12,45 @@ export const authClient = createAuthClient({
 export const isPlatformAdmin = () => (account.session().data?.user as { role?: string | null } | undefined)?.role === 'admin'
 
 export type Workspace = { id: string; name: string; organizationId: string; isDefault?: boolean }
-export type Org = { id: string; name: string; slug: string }
+/** One organization you're in, as the auth service's /api/auth/me/organizations returns it (Pixposa's shape). */
+export type Org = { id: string; name: string; slug: string; role: string; workspaces: { id: string; name: string; isDefault: boolean }[] }
 
 /** The signed-in person, their organizations and workspaces, and which of each is active. One instance for the app. */
 export const account = createRoot(() => {
   const session = authClient.useSession()
-  const orgs = authClient.useListOrganizations()
   const userId = () => session().data?.user.id
 
-  // Every workspace the person holds a seat on, across organizations, refetched whenever the session changes.
-  const [workspaces, { refetch: refetchWorkspaces }] = createResource(userId, async () => {
-    const r = await authClient.organization.listUserTeams()
-    return (r.data ?? []) as Workspace[]
+  // Every organization you're in, your role in each, and the workspaces you hold a seat on there. One call, refetched
+  // whenever the signed-in person changes.
+  const [orgs, { refetch: refetchOrgs }] = createResource(userId, async () => {
+    const r = await fetch('/api/auth/me/organizations', { credentials: 'include' })
+    return r.ok ? ((await r.json()) as Org[]) : []
   })
-  // The person's role in the active organization.
-  const [member, { refetch: refetchMember }] = createResource(
-    () => session().data?.session.activeOrganizationId ?? undefined,
-    async () => (await authClient.organization.getActiveMember()).data ?? null,
-  )
+  /** Still finding out which organizations you're in (signed in, list not here yet). */
+  const orgsLoading = () => !!userId() && orgs() === undefined
+  /** Every workspace you hold a seat on, across organizations, with its organization's id. */
+  const workspaces = createMemo<Workspace[]>(() => (orgs() ?? []).flatMap(o => o.workspaces.map(w => ({ ...w, organizationId: o.id }))))
 
   const activeOrgId = () => session().data?.session.activeOrganizationId ?? null
   const activeTeamId = () => (session().data?.session as { activeTeamId?: string | null } | undefined)?.activeTeamId ?? null
-  const activeOrg = createMemo(() => (orgs().data as Org[] | null | undefined)?.find(o => o.id === activeOrgId()) ?? null)
-  const activeWorkspace = createMemo(() => workspaces()?.find(w => w.id === activeTeamId()) ?? null)
+  const activeOrg = createMemo(() => orgs()?.find(o => o.id === activeOrgId()) ?? null)
+  const activeWorkspace = createMemo(() => workspaces().find(w => w.id === activeTeamId()) ?? null)
+  /** Your membership in the active organization (its role is what the screens check). */
+  const member = () => (activeOrg() ? { role: activeOrg()!.role } : null)
 
   /** Moves to an organization and one of its workspaces in one step. */
   const switchTo = async (organizationId: string, teamId: string | null) => {
     if (organizationId !== activeOrgId()) await authClient.organization.setActive({ organizationId })
     if (teamId) await authClient.organization.setActiveTeam({ teamId })
     await session().refetch()
-    void refetchMember()
   }
-  // After signing in or out, creating or joining an organization: reload everything that depends on who you are.
-  // The organization list in particular was loaded once (possibly while signed out) and doesn't follow the session.
+  // After signing in or out, creating or joining an organization or workspace: reload everything about who you are.
   const refresh = async () => {
     await session().refetch()
-    await orgs().refetch()
-    void refetchWorkspaces(); void refetchMember()
+    await refetchOrgs()
   }
 
-  return { session, orgs, workspaces, member, activeOrg, activeWorkspace, activeOrgId, activeTeamId, switchTo, refresh }
+  return { session, orgs, orgsLoading, workspaces, member, activeOrg, activeWorkspace, activeOrgId, activeTeamId, switchTo, refresh }
 })
 
 export const ROLE_LABEL: Record<string, string> = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer' }

@@ -67,8 +67,8 @@ export function AcceptInvitation() {
     if (accept && invite()) {
       // Into the organization just joined, on the workspace the invitation seated them on (or its default).
       const orgId = invite()!.organizationId
-      const seat = (account.workspaces() ?? []).find(w => w.organizationId === orgId && w.id === invite()!.teamId)
-        ?? (account.workspaces() ?? []).find(w => w.organizationId === orgId)
+      const seat = account.workspaces().find(w => w.organizationId === orgId && w.id === invite()!.teamId)
+        ?? account.workspaces().find(w => w.organizationId === orgId)
       await account.switchTo(orgId, seat?.id ?? null)
     }
     nav('/', { replace: true })

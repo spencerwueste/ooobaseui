@@ -8,3 +8,4 @@ export { Table, THead, TBody, TH, TR, TD, IdCell, EmptyRow } from './Table'
 export { Modal, Menu, MenuItem } from './Overlay'
 export { Logo, Mark } from './Logo'
 // Client-only components have their own entry points: '@base/ui/select' and '@base/ui/avatar'.
+export { Brushatar } from './Brushatar'

@@ -1,13 +1,12 @@
 // The active organization's people and workspaces, from the auth service. Owners and admins can invite, change roles,
 // remove members, withdraw invitations and add workspaces; everyone else reads.
 import { createResource, createSignal, For, Show } from 'solid-js'
-import { Badge, Button, Field, Input, Modal, Section, Table, TBody, TD, TH, THead, fmtDate } from '@base/ui'
+import { Badge, Brushatar, Button, Field, Input, Modal, Section, Table, TBody, TD, TH, THead, fmtDate } from '@base/ui'
 import { Avatar } from '@base/ui/avatar'
 import { Select } from '@base/ui/select'
 import UserPlus from 'lucide-solid/icons/user-plus'
 import { account, authClient, canManage, roleLabel } from '../auth'
 import { Page } from '../components/Page'
-import { Tile } from '../components/OrgSwitcher'
 
 type Member = { id: string; role: string; userId: string; createdAt: string | Date; user: { name: string; email: string } }
 type Invitation = { id: string; email: string; role: string; status: string; expiresAt: string | Date; teamId?: string | null }
@@ -20,13 +19,10 @@ export default function Team() {
     if (r.error) throw new Error(r.error.message)
     return r.data as unknown as { members: Member[]; invitations: Invitation[]; teams?: Team[] }
   })
-  const [teams, { refetch: refetchTeams }] = createResource(() => account.activeOrgId() ?? undefined, async () => {
-    const list = ((await authClient.organization.listTeams()).data ?? []) as Team[]
-    const counted = await Promise.all(list.map(async t => {
-      const m = await authClient.organization.listTeamMembers({ query: { teamId: t.id } })
-      return { ...t, seats: (m.data ?? []).length }
-    }))
-    return counted.sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault) || a.name.localeCompare(b.name))
+  // Every workspace with its seat count, from the auth service (Better Auth's own call only counts the ones you're on).
+  const [teams, { refetch: refetchTeams }] = createResource(() => account.activeOrgId() ?? undefined, async orgId => {
+    const r = await fetch(`/api/auth/me/organizations/${orgId}/workspaces`, { credentials: 'include' })
+    return r.ok ? ((await r.json()) as (Team & { seats: number })[]) : []
   })
   const [inviting, setInviting] = createSignal(false)
   const [error, setError] = createSignal('')
@@ -103,7 +99,7 @@ export default function Team() {
               <TBody>
                 <For each={teams() ?? []}>{t => (
                   <tr class="border-b border-border/50">
-                    <TD><span class="flex items-center gap-2.5"><Tile id={t.id} name={t.name} /><span class="truncate font-medium">{t.name}</span></span></TD>
+                    <TD><span class="flex items-center gap-2.5"><Brushatar seed={t.id} palette={account.activeOrgId() ?? t.id} kind="workspace" /><span class="truncate font-medium">{t.name}</span></span></TD>
                     <TD class="text-right font-mono">{t.seats}</TD>
                     <TD class="text-right">{t.isDefault ? <Badge>default</Badge> : null}</TD>
                   </tr>

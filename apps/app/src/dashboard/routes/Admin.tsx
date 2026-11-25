@@ -2,11 +2,10 @@
 // (user.role = 'admin') reach it; the auth service checks again on every call.
 import { createResource, createSignal, For, Show } from 'solid-js'
 import { useNavigate } from '@solidjs/router'
-import { Badge, Button, Empty, Section, Table, TBody, TD, TH, THead, fmtDate } from '@base/ui'
+import { Badge, Brushatar, Button, Empty, Section, Table, TBody, TD, TH, THead, fmtDate } from '@base/ui'
 import { Avatar } from '@base/ui/avatar'
 import { account, authClient, isPlatformAdmin } from '../auth'
 import { Page } from '../components/Page'
-import { Tile } from '../components/OrgSwitcher'
 
 type OrgRow = { id: string; name: string; slug: string; createdAt: string; members: number; workspaces: number; isMember: boolean }
 type UserRow = { id: string; name: string; email: string; role?: string | null; createdAt: string | Date; banned?: boolean | null }
@@ -31,7 +30,7 @@ export default function Admin() {
     try {
       if (!o.isMember) await fetch(`/api/auth/platform/organizations/${o.id}/open`, { method: 'POST', credentials: 'include' })
       await account.refresh()
-      const ws = (account.workspaces() ?? []).find(w => w.organizationId === o.id && w.isDefault) ?? (account.workspaces() ?? []).find(w => w.organizationId === o.id)
+      const ws = account.workspaces().find(w => w.organizationId === o.id && w.isDefault) ?? account.workspaces().find(w => w.organizationId === o.id)
       await account.switchTo(o.id, ws?.id ?? null)
       nav('/')
     } finally {
@@ -51,7 +50,7 @@ export default function Admin() {
                 <tr class="border-b border-border/50">
                   <TD>
                     <span class="flex items-center gap-2.5">
-                      <Tile id={o.id} name={o.name} />
+                      <Brushatar seed={o.id} />
                       <span class="min-w-0"><span class="block truncate font-medium">{o.name}</span><span class="block truncate font-mono text-[0.6875rem] text-faint">{o.slug}</span></span>
                     </span>
                   </TD>

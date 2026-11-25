@@ -129,7 +129,8 @@ export function Gate(props: ParentProps) {
     <Switch>
       <Match when={account.session().isPending}><div class="min-h-svh bg-background" aria-busy="true" /></Match>
       <Match when={!account.session().data}><Navigate href={`/sign-in?next=${next()}`} /></Match>
-      <Match when={!account.orgs().isPending && !(account.orgs().data?.length)}><Onboarding /></Match>
+      <Match when={account.orgsLoading()}><div class="min-h-svh bg-background" aria-busy="true" /></Match>
+      <Match when={!account.orgs()?.length}><Onboarding /></Match>
       <Match when={true}><Shell>{props.children}</Shell></Match>
     </Switch>
   )

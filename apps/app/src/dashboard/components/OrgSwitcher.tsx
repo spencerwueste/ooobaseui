@@ -2,25 +2,15 @@
 // portal's): organizations down the left, the workspaces you hold a seat on in the one pointed at down the right.
 // Picking a workspace moves to that organization and that workspace in one step. At the foot: new organization, and
 // (for an owner or admin of the active organization) new workspace.
-import { createMemo, createSignal, For, Show, type JSX } from 'solid-js'
+import { createSignal, For, Show, type JSX } from 'solid-js'
 import { Popover } from '@kobalte/core/popover'
 import { Button as KButton } from '@kobalte/core/button'
 import Check from 'lucide-solid/icons/check'
 import ChevronRight from 'lucide-solid/icons/chevron-right'
 import ChevronsUpDown from 'lucide-solid/icons/chevrons-up-down'
 import Plus from 'lucide-solid/icons/plus'
-import { Button, Field, Input, Modal, cx } from '@base/ui'
-import { account, authClient, canManage, roleLabel, slugify, type Org, type Workspace } from '../auth'
-
-// A tile per organization or workspace: its initial on a colour picked from its id, so it's stable and tells
-// neighbours apart. The kit's pigments, dark enough for the light initial to read (≥ 4.5:1).
-const TILE_COLORS = ['#2f3572', '#4e5a2e', '#7a4a1e', '#3f5b76', '#6b3a5e', '#5c5a4f']
-const tileColor = (id: string) => TILE_COLORS[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TILE_COLORS.length]
-export const Tile = (p: { id: string; name: string; class?: string }) => (
-  <span aria-hidden="true" class={cx('grid shrink-0 place-items-center rounded-md font-medium text-[#f4f2ea]', p.class ?? 'size-6 text-[0.6875rem]')} style={{ background: tileColor(p.id) }}>
-    {p.name.trim().charAt(0).toUpperCase() || '?'}
-  </span>
-)
+import { Brushatar, Button, Field, Input, Modal, cx } from '@base/ui'
+import { account, authClient, canManage, roleLabel, slugify, type Org } from '../auth'
 
 export function OrgSwitcher(props: { compact: boolean; onPicked?: () => void }) {
   const [open, setOpen] = createSignal(false)
@@ -28,25 +18,28 @@ export function OrgSwitcher(props: { compact: boolean; onPicked?: () => void }) 
   const [creating, setCreating] = createSignal<'org' | 'workspace' | null>(null)
   const narrow = () => window.innerWidth < 768
 
-  const orgs = () => (account.orgs().data ?? []) as Org[]
+  const orgs = () => account.orgs() ?? []
   const pointedOrg = () => orgs().find(o => o.id === (open() ? pointed() : null)) ?? account.activeOrg() ?? orgs()[0]
-  const workspacesOf = (orgId: string) =>
-    (account.workspaces() ?? []).filter(w => w.organizationId === orgId).sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault) || a.name.localeCompare(b.name))
-  const countIn = (orgId: string) => workspacesOf(orgId).length
-  const shown = createMemo(() => (pointedOrg() ? workspacesOf(pointedOrg()!.id) : []))
+  const plural = (n: number) => `${n} workspace${n === 1 ? '' : 's'}`
 
-  const pick = async (o: Org, w: Workspace) => {
+  const pick = async (o: Org, w: Org['workspaces'][number]) => {
     setOpen(false); props.onPicked?.()
-    if (w.id === account.activeTeamId()) return
+    if (o.id === account.activeOrgId() && w.id === account.activeTeamId()) return
     await account.switchTo(o.id, w.id)
   }
 
-  const title = () => account.activeWorkspace()?.name ?? account.activeOrg()?.name ?? 'Choose a workspace'
+  // As Pixposa: the workspace leads the row when the organization has more than one, with the organization's name
+  // under it; with one workspace the row is the organization and your role in it.
+  const showWorkspaces = () => (account.activeOrg()?.workspaces.length ?? 0) > 1
+  const title = () => {
+    const o = account.activeOrg()
+    if (!o) return 'No organization'
+    return showWorkspaces() && account.activeWorkspace() ? account.activeWorkspace()!.name : o.name
+  }
   const subtitle = () => {
     const o = account.activeOrg()
     if (!o) return ''
-    const sameName = account.activeWorkspace()?.name === o.name
-    return [sameName ? null : o.name, roleLabel(account.member()?.role)].filter(Boolean).join(' · ')
+    return showWorkspaces() && account.activeWorkspace() ? o.name : roleLabel(o.role)
   }
 
   return (
@@ -55,7 +48,7 @@ export function OrgSwitcher(props: { compact: boolean; onPicked?: () => void }) 
         <Popover.Trigger title={props.compact ? title() : undefined}
           class={cx('flex h-14 w-full items-center gap-2.5 overflow-hidden rounded-xl text-left outline-none transition-[padding,background-color] duration-200 ease-linear hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring data-[expanded]:bg-foreground/[0.07]',
             props.compact ? 'px-0' : 'px-2')}>
-          <Tile id={account.activeTeamId() ?? account.activeOrgId() ?? 'x'} name={title()} class="size-10 text-base" />
+          <Brushatar seed={account.activeOrgId() ?? 'x'} class="size-10" />
           <span aria-hidden={props.compact} class={cx('grid min-w-0 flex-1 leading-tight transition-opacity duration-200 ease-linear', props.compact && 'opacity-0')}>
             <span class="truncate text-[0.875rem] font-medium">{title()}</span>
             <span class="truncate text-[0.75rem] text-muted-foreground/70">{subtitle()}</span>
@@ -72,7 +65,7 @@ export function OrgSwitcher(props: { compact: boolean; onPicked?: () => void }) 
               <Heading>Organizations</Heading>
               <div class="max-h-72 overflow-y-auto overscroll-contain pr-0.5">
                 <For each={orgs()} fallback={<Note>You’re in no organization yet.</Note>}>{o => (
-                  <Row tile={<Tile id={o.id} name={o.name} />} name={o.name} hint={`${countIn(o.id)} workspace${countIn(o.id) === 1 ? '' : 's'}`}
+                  <Row tile={<Brushatar seed={o.id} class="size-6" />} name={o.name} hint={`${roleLabel(o.role)} · ${plural(o.workspaces.length)}`}
                     current={o.id === account.activeOrgId()} pointed={o.id === pointedOrg()?.id} trailing="chevron" onClick={() => setPointed(o.id)} />
                 )}</For>
               </div>
@@ -83,10 +76,14 @@ export function OrgSwitcher(props: { compact: boolean; onPicked?: () => void }) 
             <div class="flex min-w-0 flex-1 flex-col pl-1.5">
               <Heading>Workspaces in {pointedOrg()?.name ?? '…'}</Heading>
               <div class="max-h-72 overflow-y-auto overscroll-contain pr-0.5">
-                <For each={shown()} fallback={<Note>No workspaces you can open here.</Note>}>{w => (
-                  <Row tile={<Tile id={w.id} name={w.name} />} name={w.name} hint={w.isDefault ? 'Default workspace' : 'Workspace'}
-                    current={w.id === account.activeTeamId()} trailing={w.id === account.activeTeamId() ? 'check' : undefined} onClick={() => pick(pointedOrg()!, w)} />
-                )}</For>
+                <For each={pointedOrg()?.workspaces ?? []} fallback={<Note>No workspaces you can open here.</Note>}>{w => {
+                  const current = () => pointedOrg()!.id === account.activeOrgId() && w.id === account.activeTeamId()
+                  return (
+                    <Row tile={<Brushatar seed={w.id} palette={pointedOrg()!.id} kind="workspace" class="size-6" />} name={w.name}
+                      hint={`${roleLabel(pointedOrg()!.role)}${w.isDefault ? ' · default workspace' : ''}`}
+                      current={current()} trailing={current() ? 'check' : undefined} onClick={() => pick(pointedOrg()!, w)} />
+                  )
+                }}</For>
               </div>
               <Show when={pointedOrg()?.id === account.activeOrgId() && canManage()}>
                 <div class="mx-1 my-1 h-px bg-foreground/[0.08]" />
@@ -117,7 +114,7 @@ function CreateDialog(props: { kind: 'org' | 'workspace' | null; onClose: () => 
         if (r.error) throw new Error(r.error.message)
         await authClient.organization.setActive({ organizationId: r.data!.id })
         await account.refresh()
-        const def = (account.workspaces() ?? []).find(w => w.organizationId === r.data!.id)
+        const def = account.workspaces().find(w => w.organizationId === r.data!.id)
         if (def) await account.switchTo(r.data!.id, def.id)
       } else {
         const r = await authClient.organization.createTeam({ name: name().trim() })
