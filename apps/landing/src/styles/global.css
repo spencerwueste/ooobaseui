@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@base/styles/theme.css";
+
+/* Let Tailwind see the classes used inside the shared kit. */
+@source "../../../../packages/ui/src";
+
+/* The landing page sits on lighter paper than the app. */
+body { background: var(--paper); color: var(--ink); }

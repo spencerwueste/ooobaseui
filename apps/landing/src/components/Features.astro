@@ -1,0 +1,28 @@
+---
+// Six example features. Swap the copy; the icons are inline strokes so nothing else needs installing.
+const features = [
+  { title: 'One queue', body: 'Every request from every team in one list, sorted by what is due first.', icon: 'M4 6h16M4 12h16M4 18h10' },
+  { title: 'Rules that route', body: 'Requests are checked against your rules on arrival and sent to the right reviewer.', icon: 'M5 12h10M11 6l6 6-6 6M19 5v14' },
+  { title: 'Deadlines you can see', body: 'Each request shows its clock. Nothing goes quiet past its due date.', icon: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z' },
+  { title: 'Audit trail', body: 'Every decision keeps who, when and why, ready for anyone who asks.', icon: 'M7 4h10v16l-5-3-5 3z' },
+  { title: 'Roles and teams', body: 'Owners, reviewers and viewers per team, with access that follows the role.', icon: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M2 20c0-3 3-5 6-5s6 2 6 5M16 15c3 0 6 2 6 5' },
+  { title: 'Works where you work', body: 'Open it on its own or inside the tools your teams already use.', icon: 'M4 5h16v11H4zM9 20h6M12 16v4' },
+]
+---
+<section id="features" aria-labelledby="features-title" class="px-5 py-24 sm:px-10">
+  <div class="mx-auto max-w-[1200px]">
+    <p class="m-0 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-indigo-ink">Features</p>
+    <h2 id="features-title" class="display m-0 mt-5 max-w-[20ch] text-[clamp(30px,3.4vw,52px)] leading-[1.05] tracking-[-0.01em] text-indigo-ink">Built for the work between asking and deciding.</h2>
+    <ul class="m-0 mt-14 grid list-none gap-x-10 gap-y-12 p-0 sm:grid-cols-2 lg:grid-cols-3">
+      {features.map(f => (
+        <li>
+          <span class="grid size-11 place-items-center rounded-lg bg-peri-wash text-indigo">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={f.icon} /></svg>
+          </span>
+          <h3 class="m-0 mt-5 text-[18px] font-semibold tracking-[-0.01em]">{f.title}</h3>
+          <p class="m-0 mt-2 max-w-[38ch] text-[15px] leading-relaxed text-muted-foreground">{f.body}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

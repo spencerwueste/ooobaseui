@@ -1,0 +1,15 @@
+---
+// Mounts the Solid SPA for every /app/* path. With static output each route the router knows is prerendered to the
+// same shell; with `output: 'server'` and an adapter you can drop getStaticPaths and serve any path.
+import Html from '../../layouts/Html.astro'
+import App from '../../dashboard/App'
+import { REQUESTS } from '../../data/fake'
+
+export function getStaticPaths() {
+  const paths = [undefined, 'requests', 'reports', 'team', 'settings', ...REQUESTS.map(r => `requests/${r.id}`)]
+  return paths.map(path => ({ params: { path } }))
+}
+---
+<Html title="Dashboard">
+  <App client:only="solid-js" />
+</Html>

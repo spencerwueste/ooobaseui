@@ -1,0 +1,17 @@
+{
+  "name": "base",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:landing": "pnpm --filter @base/landing dev",
+    "dev:app": "pnpm --filter @base/app dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13",
+    "typescript": "~5.9.3"
+  }
+}

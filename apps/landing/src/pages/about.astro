@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro'
+import { SITE } from '@base/config'
+
+// Example company facts: replace with your own.
+const facts = [
+  { n: '2024', label: 'Founded' },
+  { n: '18', label: 'People' },
+  { n: '3', label: 'Time zones' },
+]
+const values = [
+  { title: 'Calm over clever', body: 'Software for decisions should be quiet. Fewer screens, clearer states, no surprises.' },
+  { title: 'Show the clock', body: 'Every request has a deadline. We make it visible instead of hiding it in a report.' },
+  { title: 'Leave a trail', body: 'Good decisions can be explained later. We keep the who, when and why by default.' },
+]
+---
+<Base title="About">
+  <section class="px-5 pb-16 pt-16 sm:px-10 sm:pt-24">
+    <div class="mx-auto max-w-[960px]">
+      <p class="m-0 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-indigo-ink">About</p>
+      <h1 class="display m-0 mt-6 max-w-[18ch] text-[clamp(36px,4.4vw,68px)] leading-[1.05] tracking-[-0.01em] text-indigo-ink">We build the quiet part of getting things approved.</h1>
+      <p class="m-0 mt-8 max-w-[60ch] text-[18px] leading-relaxed text-muted-foreground">
+        {SITE.name} started inside a team that spent its mornings chasing requests across inboxes and spreadsheets. We
+        built one queue with deadlines and rules, and the mornings got shorter. This page is example copy.
+      </p>
+      <dl class="m-0 mt-14 grid grid-cols-3 gap-5 border-y border-border py-8">
+        {facts.map(f => <div><dt class="font-mono text-[12px] uppercase tracking-[0.12em] text-muted-foreground">{f.label}</dt><dd class="display m-0 mt-2 text-[40px] leading-none">{f.n}</dd></div>)}
+      </dl>
+    </div>
+  </section>
+  <section aria-labelledby="values" class="px-5 sm:px-10">
+    <div class="mx-auto max-w-[960px]">
+      <h2 id="values" class="m-0 font-serif text-[36px] font-normal">What we care about</h2>
+      <ul class="m-0 mt-8 grid list-none gap-8 p-0 md:grid-cols-3">
+        {values.map(v => <li><h3 class="m-0 text-[18px] font-semibold">{v.title}</h3><p class="m-0 mt-2 text-[15px] leading-relaxed text-muted-foreground">{v.body}</p></li>)}
+      </ul>
+    </div>
+  </section>
+</Base>

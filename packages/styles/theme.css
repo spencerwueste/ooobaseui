@@ -1,0 +1,130 @@
+/* Design tokens and shared CSS for every app. Import after "tailwindcss" in an app's global.css.
+   The kit: warm paper, ink type, one pigment (indigo + periwinkle), moss / ochre / rust status tones,
+   a charcoal rail, Newsreader headings, Inter UI, JetBrains Mono for ids and labels. */
+
+:root {
+  --background: #f2f0e8;
+  --foreground: #191813;
+  --card: #faf9f4;
+  --primary: #2f3572;
+  --primary-foreground: #eceefb;
+  --primary-hover: #252a5a;
+  --secondary: #ece9dd;
+  --muted: #edeae0;
+  --muted-foreground: #5c5a4f;
+  --accent: #e6e2d4;
+  --destructive: #a2542a;
+  --border: #e4e0d3;
+  --input: #d3ccb9;
+  --input-hover: #b8af99;
+  --ring: #454c95;
+  --success: #4e7a2e;
+  --warning: #9a7318;
+  --info: #3f5b76;
+  --info-subtle: rgb(63 91 118 / 0.11);
+  --subtle: #f4f2ea;
+  --faint: #7a7768;
+  --selected: #ebebf3;
+  --field: #f2f0e8;
+  --radius: 0.625rem;
+  --kbd: rgb(25 24 19 / 0.07);
+
+  /* Landing-only pigments. */
+  --paper: #faf9f4;
+  --ink: #191813;
+  --indigo-ink: #141737;
+  --indigo-deep: #1d2150;
+  --peri: #a3aef0;
+  --peri-wash: #eceefb;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-hover: var(--input-hover);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-subtle: var(--subtle);
+  --color-faint: var(--faint);
+  --color-selected: var(--selected);
+  --color-field: var(--field);
+  --color-kbd: var(--kbd);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-indigo: var(--primary);
+  --color-indigo-ink: var(--indigo-ink);
+  --color-indigo-deep: var(--indigo-deep);
+  --color-peri: var(--peri);
+  --color-peri-wash: var(--peri-wash);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Archivo", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --radius-lg: var(--radius);
+}
+
+/* The rail is charcoal; it re-points the tokens so every token class inside just works. */
+.rail {
+  color-scheme: dark;
+  --background: #21211c;
+  --foreground: #ebe8db;
+  --muted-foreground: #a5a294;
+  --accent: #35352c;
+  --primary: #a3aef0;
+  --primary-foreground: #191813;
+  --border: #38382f;
+  --ring: #a3aef0;
+  --faint: #8b8879;
+}
+
+html { -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+dialog::backdrop { background: rgb(25 24 19 / 0.4); }
+
+/* A wide grotesk headline at a medium-bold weight (Archivo's width axis). */
+.display { font-family: var(--font-display); font-weight: 560; font-stretch: 115%; font-variation-settings: "wdth" 115; }
+
+/* Cut corners, like a stamped card. */
+.chamfer {
+  --c: 22px;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+}
+
+/* Paper-like grain over a card; the dark variant adds a soft darker drift. */
+.grain::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.grain-dark::before { opacity: .5; mix-blend-mode: normal; }
+.grain-dark::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(60% 55% at 85% 10%, rgba(0,0,0,.45), transparent 70%), radial-gradient(50% 50% at 10% 100%, rgba(85,96,196,.25), transparent 70%);
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 520ms cubic-bezier(.2, .7, .2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+}

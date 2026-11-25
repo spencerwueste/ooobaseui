@@ -1,0 +1,29 @@
+---
+import { APP_URL, DOCS_URL, SITE } from '@base/config'
+import { Logo } from '@base/ui'
+
+const cols = [
+  { title: 'Product', links: [{ label: 'Overview', href: '/#product' }, { label: 'Pricing', href: '/pricing' }, { label: 'Sign in', href: `${APP_URL}/app` }] },
+  { title: 'Company', links: [{ label: 'About', href: '/about' }, { label: 'Contact', href: `mailto:${SITE.supportEmail}` }] },
+  { title: 'Resources', links: [{ label: 'Docs', href: DOCS_URL }, { label: 'Getting started', href: `${DOCS_URL}/getting-started` }] },
+]
+---
+<footer class="mt-24 border-t border-border">
+  <div class="mx-auto grid max-w-[1360px] gap-10 px-5 py-14 sm:px-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+    <div>
+      <Logo />
+      <p class="m-0 mt-4 max-w-[32ch] text-[14px] leading-relaxed text-muted-foreground">{SITE.tagline}</p>
+    </div>
+    {cols.map(c => (
+      <div>
+        <p class="m-0 font-mono text-[12px] uppercase tracking-[0.12em] text-muted-foreground">{c.title}</p>
+        <ul class="m-0 mt-4 list-none space-y-2.5 p-0 text-[14px]">
+          {c.links.map(l => <li><a href={l.href} class="text-ink no-underline hover:text-indigo">{l.label}</a></li>)}
+        </ul>
+      </div>
+    ))}
+  </div>
+  <div class="border-t border-border">
+    <p class="mx-auto m-0 max-w-[1360px] px-5 py-6 font-mono text-[12px] text-muted-foreground sm:px-10">© {new Date().getFullYear()} {SITE.name}. Example data throughout.</p>
+  </div>
+</footer>
