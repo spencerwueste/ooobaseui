@@ -1,7 +1,8 @@
 import { For, Show } from 'solid-js'
 import { A } from '@solidjs/router'
 import { Card, Stat, buttonClass } from '@base/ui'
-import { requests, stats, loaded, CURRENT_USER } from '../stores/requests'
+import { requests, stats, loaded } from '../stores/requests'
+import { account } from '../auth'
 import { Page } from '../components/Page'
 import { RequestTable } from '../components/RequestTable'
 import { StatusBadge } from '../components/StatusBadge'
@@ -16,7 +17,7 @@ export default function Overview() {
     <Page bare crumbs={[{ label: 'Overview' }]}>
       <div class="mx-auto max-w-6xl space-y-5 pb-2">
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <h1 class="m-0 font-serif text-2xl font-normal">Good morning, {CURRENT_USER.split(' ')[0]}</h1>
+          <h1 class="m-0 font-serif text-2xl font-normal">Good morning, {(account.session().data?.user.name || 'there').split(' ')[0]}</h1>
           <A href="/requests?new=1" class={buttonClass('primary')}>New request</A>
         </div>
 

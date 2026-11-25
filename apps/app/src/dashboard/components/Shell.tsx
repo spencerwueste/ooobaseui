@@ -1,8 +1,13 @@
 // The shell: a sidebar on the paper canvas beside the work. At its head the mark and wordmark with the collapse
-// control; then labelled sections; at its foot who you are. It collapses to icons (⌘B / Ctrl+B) and becomes a
-// drawer on narrow windows.
-import { createSignal, For, onCleanup, onMount, Show, Suspense, type JSX, type ParentProps } from 'solid-js'
-import { A, useLocation } from '@solidjs/router'
+// control; under it the organization and workspace switcher; then labelled sections; at its foot who you are, with
+// sign out. It collapses to icons (⌘B / Ctrl+B) and becomes a drawer on narrow windows.
+//
+// It is also the gate: nobody signed in goes to /sign-in (and comes back after), and somebody signed in with no
+// organization is asked to create one.
+import { createSignal, For, Match, onCleanup, onMount, Show, Suspense, Switch, type JSX, type ParentProps } from 'solid-js'
+import { A, Navigate, useLocation, useNavigate } from '@solidjs/router'
+import { Popover } from '@kobalte/core/popover'
+import LogOut from 'lucide-solid/icons/log-out'
 import { Logo, Mark, cx } from '@base/ui'
 import { Avatar } from '@base/ui/avatar'
 import { LANDING_URL } from '@base/config'
@@ -14,7 +19,9 @@ import Users from 'lucide-solid/icons/users'
 import Settings from 'lucide-solid/icons/settings'
 import BookOpen from 'lucide-solid/icons/book-open'
 import Globe from 'lucide-solid/icons/globe'
-import { CURRENT_USER } from '../stores/requests'
+import { account, authClient, roleLabel } from '../auth'
+import { OrgSwitcher } from './OrgSwitcher'
+import { Onboarding } from '../routes/AuthPages'
 
 type Icon = (p: { class?: string; 'stroke-width'?: number }) => JSX.Element
 type Item = { href: string; text: string; icon: Icon; end?: boolean; external?: boolean }
@@ -69,6 +76,11 @@ export function Shell(props: ParentProps) {
           </button>
         </div>
 
+        {/* The organization and workspace you're working in. */}
+        <div class={cx('shrink-0 pb-1 transition-[padding] duration-200 ease-linear', icons() ? 'px-1' : 'px-3')}>
+          <OrgSwitcher compact={icons()} onPicked={() => setDrawer(false)} />
+        </div>
+
         <div class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-3">
           <For each={SECTIONS}>{s => (
             <div class="mb-3">
@@ -93,14 +105,7 @@ export function Shell(props: ParentProps) {
         </div>
 
         <div class={cx('shrink-0 pb-3 pt-2 transition-[padding] duration-200 ease-linear', icons() ? 'px-1' : 'px-3')}>
-          <A href="/settings" aria-label={icons() ? `Account: ${CURRENT_USER}` : undefined}
-            class={cx('flex w-full items-center gap-2.5 overflow-hidden text-left text-foreground no-underline outline-none transition-[padding,border-radius,background-color] duration-200 ease-linear hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring', icons() ? 'rounded-[1.25rem] p-0' : 'rounded-lg p-1.5')}>
-            <Avatar name={CURRENT_USER} />
-            <span class={cx('min-w-0 flex-1', FADE, icons() && 'opacity-0')}>
-              <span class="block truncate text-[0.875rem] font-medium">{CURRENT_USER}</span>
-              <span class="block truncate text-[0.75rem] text-muted-foreground/70">Owner · Demo workspace</span>
-            </span>
-          </A>
+          <AccountMenu compact={icons()} narrow={drawer()} />
         </div>
       </nav>
 
@@ -108,5 +113,57 @@ export function Shell(props: ParentProps) {
         <Suspense fallback={<p class="p-8 text-sm text-faint">Loading…</p>}>{props.children}</Suspense>
       </main>
     </div>
+  )
+}
+
+/** The gate in front of the dashboard: a session, then an organization, then the shell. */
+export function Gate(props: ParentProps) {
+  const loc = useLocation()
+  const next = () => encodeURIComponent(loc.pathname + loc.search)
+  return (
+    <Switch>
+      <Match when={account.session().isPending}><div class="min-h-svh bg-background" aria-busy="true" /></Match>
+      <Match when={!account.session().data}><Navigate href={`/sign-in?next=${next()}`} /></Match>
+      <Match when={!account.orgs().isPending && !(account.orgs().data?.length)}><Onboarding /></Match>
+      <Match when={true}><Shell>{props.children}</Shell></Match>
+    </Switch>
+  )
+}
+
+/** Who you are, at the foot of the rail: opens a small menu with your address, Settings and Sign out. */
+function AccountMenu(props: { compact: boolean; narrow: boolean }) {
+  const nav = useNavigate()
+  const [open, setOpen] = createSignal(false)
+  const user = () => account.session().data?.user
+  const name = () => user()?.name || user()?.email || 'Account'
+  const signOut = async () => {
+    setOpen(false)
+    await authClient.signOut()
+    await account.refresh()
+    nav('/sign-in', { replace: true })
+  }
+  const ITEM = 'flex h-9 w-full items-center gap-2.5 rounded-[10px] px-3 text-left text-[0.875rem] font-medium text-muted-foreground no-underline outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent'
+  return (
+    <Popover open={open()} onOpenChange={setOpen} placement={props.narrow ? 'top-start' : 'right-end'} gutter={props.narrow ? 4 : 16}>
+      <Popover.Trigger aria-label={props.compact ? `Account: ${name()}` : undefined}
+        class={cx('flex w-full items-center gap-2.5 overflow-hidden text-left text-foreground outline-none transition-[padding,border-radius,background-color] duration-200 ease-linear hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring data-[expanded]:bg-foreground/[0.07]', props.compact ? 'rounded-[1.25rem] p-0' : 'rounded-lg p-1.5')}>
+        <Avatar name={user()?.email ?? name()} />
+        <span class={cx('min-w-0 flex-1', FADE, props.compact && 'opacity-0')}>
+          <span class="block truncate text-[0.875rem] font-medium">{name()}</span>
+          <span class="block truncate text-[0.75rem] text-muted-foreground/70">{[roleLabel(account.member()?.role), account.activeOrg()?.name].filter(Boolean).join(' · ')}</span>
+        </span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content class="z-50 w-64 rounded-xl bg-card p-1 text-foreground shadow-[0_12px_32px_rgb(0_0_0/.18)] outline-none ring-1 ring-foreground/10 duration-150 data-[expanded]:animate-in data-[expanded]:fade-in-0 data-[expanded]:zoom-in-95 data-[closed]:animate-out data-[closed]:fade-out-0 data-[closed]:zoom-out-95">
+          <div class="px-3 pb-2.5 pt-2">
+            <div class="truncate text-[0.875rem] font-semibold">{name()}</div>
+            <div class="truncate text-[0.75rem] text-muted-foreground">{user()?.email}</div>
+          </div>
+          <div class="mx-2 mb-1 h-px bg-foreground/[0.08]" />
+          <A href="/settings" class={ITEM} onClick={() => setOpen(false)}><Settings class="size-4 shrink-0" stroke-width={1.75} />Settings</A>
+          <button type="button" class={ITEM} onClick={signOut}><LogOut class="size-4 shrink-0" stroke-width={1.75} />Sign out</button>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover>
   )
 }

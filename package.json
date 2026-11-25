@@ -4,7 +4,8 @@
   "type": "module",
   "packageManager": "pnpm@12.8.1",
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "pnpm --filter @base/auth db:setup && turbo run dev",
+    "dev:auth": "pnpm --filter @base/auth db:setup && pnpm --filter @base/auth dev",
     "dev:landing": "pnpm --filter @base/landing dev",
     "dev:app": "pnpm --filter @base/app dev",
     "build": "turbo run build",

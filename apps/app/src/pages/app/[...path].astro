@@ -6,7 +6,7 @@ import App from '../../dashboard/App'
 import { REQUESTS } from '../../data/fake'
 
 export function getStaticPaths() {
-  const paths = [undefined, 'requests', 'reports', 'team', 'settings', ...REQUESTS.map(r => `requests/${r.id}`)]
+  const paths = [undefined, 'sign-in', 'reset-password', 'requests', 'reports', 'team', 'settings', ...REQUESTS.map(r => `requests/${r.id}`)]
   return paths.map(path => ({ params: { path } }))
 }
 ---
