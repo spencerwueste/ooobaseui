@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./select": "./src/Select.tsx",
-    "./avatar": "./src/Avatar.tsx"
+    "./avatar": "./src/Avatar.tsx",
+    "./pagination": "./src/Pagination.tsx"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

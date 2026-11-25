@@ -2,6 +2,7 @@ import { createMemo, createSignal } from 'solid-js'
 import { useNavigate, useSearchParams } from '@solidjs/router'
 import { Button, Field, Input, Modal, SearchButton, Segmented, Textarea } from '@base/ui'
 import { Select } from '@base/ui/select'
+import { Pagination, clampPage } from '@base/ui/pagination'
 import Plus from 'lucide-solid/icons/plus'
 import { requests, loaded, create } from '../stores/requests'
 import { Page } from '../components/Page'
@@ -14,27 +15,47 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' },
 ]
 
+const PAGE_SIZES = [10, 20, 30, 40, 50]
+const DEFAULT_PAGE_SIZE = 20
+
 export default function Requests() {
-  const [params, setParams] = useSearchParams<{ status?: Filter; q?: string; new?: string }>()
+  // Paging lives in the URL as Pixposa keeps it: `page` (1-based, left out on page 1) and `perPage` (left out at the
+  // default). Anything that re-slices the set (a filter, a search, a new page size) goes back to page 1.
+  const [params, setParams] = useSearchParams<{ status?: Filter; q?: string; new?: string; page?: string; perPage?: string }>()
   const filter = () => (params.status as Filter) ?? 'all'
   const q = () => params.q ?? ''
+  const pageSize = () => { const n = Number(params.perPage); return PAGE_SIZES.includes(n) ? n : DEFAULT_PAGE_SIZE }
   const rows = createMemo(() => requests.filter(r => {
     const f = filter()
     const okStatus = f === 'all' || (f === 'open' ? r.status === 'submitted' || r.status === 'pending' : r.status === f)
     const s = q().toLowerCase()
     return okStatus && (!s || `${r.id} ${r.title} ${r.customer} ${r.team} ${r.owner}`.toLowerCase().includes(s))
   }))
+  const page = () => clampPage((Number(params.page) || 1) - 1, rows().length, pageSize())
+  const visible = createMemo(() => rows().slice(page() * pageSize(), (page() + 1) * pageSize()))
+  const first = () => (rows().length ? page() * pageSize() + 1 : 0)
+  const last = () => Math.min(rows().length, (page() + 1) * pageSize())
 
   return (
     <Page crumbs={[{ label: 'Requests' }]} count={rows().length}
       actions={<>
-        <SearchButton label="Search requests" value={q()} onInput={v => setParams({ q: v || undefined }, { replace: true })} />
+        <SearchButton label="Search requests" value={q()} onInput={v => setParams({ q: v || undefined, page: undefined }, { replace: true })} />
         <Button variant="primary" onClick={() => setParams({ new: '1' })}><Plus class="size-4" stroke-width={2} />New request</Button>
       </>}>
-      <div class="flex flex-wrap items-center gap-3 px-4 py-3">
-        <Segmented label="Filter by status" value={filter()} onChange={v => setParams({ status: v === 'all' ? undefined : v }, { replace: true })} options={FILTERS} />
+      {/* The rows scroll in their own area so the filters above and the pager below stay put. */}
+      <div class="flex h-full min-h-[24rem] flex-col">
+        <div class="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3">
+          <Segmented label="Filter by status" value={filter()} onChange={v => setParams({ status: v === 'all' ? undefined : v, page: undefined }, { replace: true })} options={FILTERS} />
+        </div>
+        <div class="min-h-0 flex-1 overflow-y-auto border-b border-border">
+          <RequestTable rows={visible()} empty={loaded() ? 'No requests match' : 'Loading…'} />
+        </div>
+        <Pagination class="min-h-11 shrink-0 px-4 py-2.5"
+          page={page()} pageSize={pageSize()} total={rows().length} pageSizeOptions={PAGE_SIZES}
+          onPage={p => setParams({ page: p > 0 ? String(p + 1) : undefined })}
+          onPageSize={n => setParams({ perPage: n === DEFAULT_PAGE_SIZE ? undefined : String(n), page: undefined }, { replace: true })}
+          summary={<span>{rows().length ? `${first()}–${last()} of ${rows().length} requests` : 'No requests'}</span>} />
       </div>
-      <RequestTable rows={rows()} empty={loaded() ? 'No requests match' : 'Loading…'} />
       <NewRequest open={params.new === '1'} onClose={() => setParams({ new: undefined }, { replace: true })} />
     </Page>
   )
