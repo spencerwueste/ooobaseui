@@ -25,7 +25,33 @@ pnpm --filter @base/auth dev        # http://localhost:8788
 Needs a Postgres server. `AUTH_DATABASE_URL` in `.env` defaults to `postgresql://localhost:5432/base_auth`
 (macOS: `brew services start postgresql@17`). `db:setup` creates the database if it's missing.
 
-Mail (invitations, password resets) is printed to this service's console until `RESEND_API_KEY` is set.
+Mail (invitation links, reset links, sign-in codes) is printed to this service's console until `RESEND_API_KEY` is
+set, with the code or link repeated on its own line:
+
+```
+✉  mail to owner@example.com
+   123456 is your verification code
+   …
+→  code  123456
+```
+
+## Signing in, joining, resetting
+
+Ported from Pixposa's auth service, without its single sign-on.
+
+- **A code after every password** (`EMAIL_TWO_FACTOR`, on by default). A correct password answers with a challenge,
+  not a session; the 6-digit code mailed to the address finishes it. Every account is under it, nobody can switch it
+  off, and there are no authenticator apps or trusted devices.
+- **Invitations** (`src/invitations.ts`). The link (`/app/accept-invitation/<id>`) works for somebody with no account:
+  they give the invited address and choose a password (or ask for a code alone), then prove the mailbox with a mailed
+  code. Only then is there a session, the password is stored, and they are shown the organization and asked to join.
+  New accounts are then asked for a name. Signed out, nothing about an invitation is disclosed. This works with
+  `ALLOW_SIGN_UP=false`.
+- **Forgot password.** The sign-in page mails a single-use link (an hour) to `/app/reset-password`. Saving a new
+  password signs out every other session and counts as proving the address.
+- **Impersonation** (`src/platform.ts`). A platform administrator signs in as a user from the Admin page, with a
+  reason that is logged here before anything happens. The session lasts 30 minutes, records who started it
+  (`session.impersonatedBy`), and a bar on every page ends it. Another administrator can never be the target.
 
 ## Demo data
 
@@ -33,7 +59,7 @@ Mail (invitations, password resets) is printed to this service's console until `
 `db:setup` and made an owner of every organization that exists then. `.test` is a reserved testing domain, and the
 4-character password only works because it's written directly (sign-up and password changes require 10). Set
 `SEED_DEV_ADMIN=false` anywhere real. A platform admin gets Better Auth's admin endpoints (`/api/auth/admin/*`) and
-`/api/auth/platform/*` (`src/platform.ts`): every organization, and opening any of them.
+`/api/auth/platform/*` (`src/platform.ts`): every organization, opening any of them, and signing in as a user.
 
 `src/seed.ts` seeds an empty database with two accounts (the password is in that file):
 
@@ -45,7 +71,21 @@ To start over: `dropdb base_auth && pnpm --filter @base/auth db:setup`.
 ## Endpoints
 
 Everything is Better Auth's own, under `/api/auth/*`: sign-in, sign-up, sessions, password reset, `organization/*`
-(create, invite, accept, members, roles, teams, set-active, set-active-team), `token` and `jwks`. Plus `GET /health`.
+(create, invite, accept, members, roles, teams, set-active, set-active-team), `two-factor/send-otp` and
+`two-factor/verify-otp`, `token` and `jwks`. Plus `GET /health`, and this service's own:
+
+| | |
+|---|---|
+| `POST /api/auth/invitations/:id/start` | `{ email }`: no password yet, mail a code (the password is chosen at onboarding); has one, answer `returning` |
+| `POST /api/auth/invitations/:id/claim-account` | `{ email, password }`: check a returning member's password (or hold a first one) and mail a code |
+| `POST /api/auth/invitations/:id/sign-in-code` | mail a code to the invited address |
+| `POST /api/auth/invitations/:id/verify-code` | `{ code }`: a session, and the held password |
+| `GET /api/auth/invitations/:id`, `POST …/accept` | signed in: read the invitation, join |
+| `GET /api/auth/onboarding`, `POST …/password` | does the account still need a name or a password; set a first one |
+| `POST /api/auth/platform/impersonate` | `{ userId, reason }`, platform administrators only |
+
+Closed on purpose (they answer 404, see `src/app.ts`): the email-OTP plugin's own routes, switching two-factor off or
+enrolling an app, and `admin/impersonate-user` (so no impersonation starts without a logged reason).
 
 ## In production
 

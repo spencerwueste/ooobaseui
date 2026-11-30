@@ -19,6 +19,7 @@ export const env = {
   port: Number(process.env.PORT ?? 8788),
   allowSignUp: flag('ALLOW_SIGN_UP', true),
   requireEmailVerification: flag('REQUIRE_EMAIL_VERIFICATION', false),
+  emailTwoFactor: flag('EMAIL_TWO_FACTOR', true),
   resendApiKey: process.env.RESEND_API_KEY?.trim() || undefined,
   mailFrom: process.env.MAIL_FROM?.trim() || 'Base <no-reply@example.com>',
 }

@@ -1,8 +1,9 @@
-// Platform administration: every organization on the auth service and every user. Only platform administrators
-// (user.role = 'admin') reach it; the auth service checks again on every call.
+// Platform administration: every organization on the auth service and every user, and signing in as a user to see
+// what they see. Only platform administrators (user.role = 'admin') reach it; the auth service checks again on every
+// call, so hiding the page is only tidiness.
 import { createResource, createSignal, For, Show } from 'solid-js'
 import { useNavigate } from '@solidjs/router'
-import { Badge, Brushatar, Button, Empty, Section, Table, TBody, TD, TH, THead, fmtDate } from '@base/ui'
+import { Badge, Brushatar, Button, Empty, Field, Input, Modal, Section, Table, TBody, TD, TH, THead, fmtDate } from '@base/ui'
 import { Avatar } from '@base/ui/avatar'
 import { account, authClient, isPlatformAdmin } from '../auth'
 import { Page } from '../components/Page'
@@ -23,6 +24,9 @@ export default function Admin() {
     return r.data.users as UserRow[]
   })
   const [opening, setOpening] = createSignal<string | null>(null)
+  /** The user picked to sign in as; the dialog asks why before anything starts. */
+  const [target, setTarget] = createSignal<UserRow | null>(null)
+  const me = () => account.session().data?.user.id
 
   /** Joins the organization as an owner if need be, then switches to it. */
   const open = async (o: OrgRow) => {
@@ -71,9 +75,10 @@ export default function Admin() {
 
         <Section title="Users" class="px-0 [&>div:first-child]:px-5">
           <Table minWidth="36rem">
-            <THead><tr><TH>User</TH><TH>Platform role</TH><TH>Joined</TH></tr></THead>
+            <colgroup><col /><col style={{ width: '10rem' }} /><col style={{ width: '9rem' }} /><col style={{ width: '8rem' }} /></colgroup>
+            <THead><tr><TH>User</TH><TH>Platform role</TH><TH>Joined</TH><TH><span class="sr-only">Actions</span></TH></tr></THead>
             <TBody>
-              <For each={users() ?? []} fallback={<tr><TD colspan={3} class="text-faint">{users.error ? (users.error as Error).message : 'Loading…'}</TD></tr>}>{u => (
+              <For each={users() ?? []} fallback={<tr><TD colspan={4} class="text-faint">{users.error ? (users.error as Error).message : 'Loading…'}</TD></tr>}>{u => (
                 <tr class="border-b border-border/50">
                   <TD>
                     <span class="flex items-center gap-2.5">
@@ -83,12 +88,48 @@ export default function Admin() {
                   </TD>
                   <TD><Badge tone={u.role === 'admin' ? 'info' : 'neutral'}>{u.role === 'admin' ? 'platform admin' : 'user'}</Badge>{u.banned ? <Badge tone="danger" class="ml-1.5">banned</Badge> : null}</TD>
                   <TD class="text-muted-foreground">{fmtDate(String(u.createdAt))}</TD>
+                  <TD class="text-right">
+                    {/* Never yourself, and never another platform administrator: the auth service refuses both. */}
+                    <Show when={u.id !== me() && u.role !== 'admin'}><Button size="sm" onClick={() => setTarget(u)}>Sign in as</Button></Show>
+                  </TD>
                 </tr>
               )}</For>
             </TBody>
           </Table>
+          <p class="m-0 px-5 pt-3 text-xs text-muted-foreground">Signing in as a user shows the app the way they see it, for up to 30 minutes. Every start is logged with your reason.</p>
         </Section>
+        <ImpersonateDialog target={target()} onClose={() => setTarget(null)} />
       </Show>
     </Page>
+  )
+}
+
+/** Asks why, then starts. The reason is required and logged by the auth service before the session changes. */
+function ImpersonateDialog(props: { target: UserRow | null; onClose: () => void }) {
+  const [reason, setReason] = createSignal('')
+  const [busy, setBusy] = createSignal(false)
+  const [error, setError] = createSignal('')
+  const close = () => { setReason(''); setError(''); props.onClose() }
+  const start = async (e: SubmitEvent) => {
+    e.preventDefault()
+    setBusy(true); setError('')
+    const r = await fetch('/api/auth/platform/impersonate', {
+      method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: props.target!.id, reason: reason().trim() }),
+    }).catch(() => null)
+    if (!r?.ok) { setBusy(false); return setError((await r?.json().catch(() => null))?.error ?? 'Couldn’t start.') }
+    // A clean start as that user: the session, the organizations and every page are read again.
+    location.assign('/app')
+  }
+  return (
+    <Modal open={!!props.target} onClose={close} title={`Sign in as ${props.target?.name || props.target?.email || ''}`}
+      footer={<><Button onClick={close}>Cancel</Button><Button variant="primary" type="submit" form="impersonate" disabled={busy() || reason().trim().length < 5}>Sign in as {props.target?.name?.split(' ')[0] || 'user'}</Button></>}>
+      <form id="impersonate" onSubmit={start} class="grid gap-4">
+        <p class="m-0 text-sm text-muted-foreground">You’ll see the app as <span class="font-medium text-foreground">{props.target?.email}</span> does, for up to 30 minutes. The session records that it was you; a bar at the bottom of every page ends it.</p>
+        <Field label="Reason" required error={error() || undefined}>
+          <Input value={reason()} onInput={e => setReason(e.currentTarget.value)} placeholder="e.g. Looking into a request that won’t open" maxLength={500} required autofocus />
+        </Field>
+      </form>
+    </Modal>
   )
 }

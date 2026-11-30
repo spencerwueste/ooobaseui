@@ -1,0 +1,21 @@
+---
+// One component of the live gallery on its own page: /docs/components/gallery/<component-name> (src/docs/Gallery.tsx).
+// The names come from the registries' source, since importing the registries would run browser-only code here.
+import Docs from '../../../../layouts/Docs.astro'
+import Gallery from '../../../../docs/Gallery'
+import { slugOf, titleOf } from '../../../../gallery/names'
+import kitSource from '../../../../docs/demos.tsx?raw'
+import billingSource from '../../../../docs/billingDemos.tsx?raw'
+import chatSource from '../../../../dashboard/assistant/demos.tsx?raw'
+
+export function getStaticPaths() {
+  const names = [kitSource, billingSource, chatSource].flatMap(src => [...src.matchAll(/^  \{ name: '(\w+)'/gm)].map(m => m[1]))
+  return names.map(name => ({ params: { name: slugOf(name) }, props: { title: titleOf(name) } }))
+}
+const { name } = Astro.params
+const { title } = Astro.props
+---
+<Docs title={title} current="/docs/components/gallery">
+  <Gallery client:only="solid-js" name={name} />
+  <noscript><p class="text-[0.875rem] text-muted-foreground">The gallery runs in the browser; turn on JavaScript to see it.</p></noscript>
+</Docs>

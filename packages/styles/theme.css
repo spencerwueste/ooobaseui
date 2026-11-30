@@ -2,7 +2,8 @@
    The kit: warm paper, ink type, one pigment (indigo + periwinkle), moss / ochre / rust status tones,
    a charcoal rail, Newsreader headings, Inter UI, JetBrains Mono for ids and labels. */
 
-:root {
+/* Also on any [data-mode="light"] element, so a light preview can sit inside a dark page (themes.css). */
+:root, [data-mode="light"] {
   --background: #f2f0e8;
   --foreground: #191813;
   --card: #faf9f4;
@@ -22,11 +23,17 @@
   --warning: #9a7318;
   --info: #3f5b76;
   --info-subtle: rgb(63 91 118 / 0.11);
+  /* The second accent, as text and as a tint (themes.css sets them from --seed2); without one, the info tone. */
+  --highlight: var(--info);
+  --highlight-subtle: var(--info-subtle);
   --subtle: #f4f2ea;
   --faint: #7a7768;
   --selected: #ebebf3;
   --field: #f2f0e8;
   --radius: 0.625rem;
+  /* The type pairing: what headings (the font-serif class) and everything else are set in. */
+  --type-heading: "Newsreader", ui-serif, Georgia, serif;
+  --type-body: "Inter", ui-sans-serif, system-ui, sans-serif;
   --kbd: rgb(25 24 19 / 0.07);
 
   /* Landing-only pigments. */
@@ -58,6 +65,8 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-info-subtle: var(--info-subtle);
+  --color-highlight: var(--highlight);
+  --color-highlight-subtle: var(--highlight-subtle);
   --color-subtle: var(--subtle);
   --color-faint: var(--faint);
   --color-selected: var(--selected);
@@ -70,8 +79,8 @@
   --color-indigo-deep: var(--indigo-deep);
   --color-peri: var(--peri);
   --color-peri-wash: var(--peri-wash);
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-sans: var(--type-body);
+  --font-serif: var(--type-heading);
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-display: "Archivo", "Inter", ui-sans-serif, system-ui, sans-serif;
   --radius-lg: var(--radius);

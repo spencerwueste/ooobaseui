@@ -1,6 +1,20 @@
 ---
 import '../styles/global.css'
 import { SITE } from '@base/config'
+import '@fontsource/inter/latin-400.css'
+import '@fontsource/inter/latin-500.css'
+import '@fontsource/inter/latin-600.css'
+import '@fontsource/jetbrains-mono/latin-400.css'
+import '@fontsource/jetbrains-mono/latin-500.css'
+import '@fontsource/newsreader/latin-400.css'
+import '@fontsource/newsreader/latin-500.css'
+import '@fontsource/nunito/latin-400.css'
+import '@fontsource/nunito/latin-500.css'
+import '@fontsource/nunito/latin-600.css'
+import '@fontsource/nunito/latin-700.css'
+import nunito400 from '@fontsource/nunito/files/nunito-latin-400-normal.woff2?url'
+import nunito500 from '@fontsource/nunito/files/nunito-latin-500-normal.woff2?url'
+import nunito600 from '@fontsource/nunito/files/nunito-latin-600-normal.woff2?url'
 
 interface Props { title?: string }
 const { title } = Astro.props
@@ -12,9 +26,45 @@ const { title } = Astro.props
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title ? `${title} · ${SITE.name}` : SITE.name}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" />
+    <link rel="preload" href={nunito400} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={nunito500} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={nunito600} as="font" type="font/woff2" crossorigin />
+    <!-- The saved theme and the brand's name and icon, on <html> before first paint (dashboard/stores/theme.ts and
+         dashboard/stores/identity.ts apply the same; keep them in step). -->
+    <script is:inline define:vars={{ siteName: SITE.name }}>
+      (function () {
+        try {
+          // Your own choice on this device, else the organization's brand theme (stores/brand.ts caches it here).
+          var t = JSON.parse(localStorage.getItem('base.theme') || localStorage.getItem('base.brand.theme') || '{}'), d = document.documentElement
+          var hex = function (v) { return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) }
+          var one = function (name, v, allowed) { if (allowed.indexOf(v) >= 0) d.setAttribute(name, v) }
+          var m = t.mode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t.mode === 'dark' ? 'dark' : 'light'
+          d.setAttribute('data-mode', m)
+          one('data-neutral', t.neutral, ['grey', 'slate', 'tinted'])
+          one('data-radius', t.radius, ['sharp', 'round'])
+          one('data-type', t.type, ['modern', 'technical', 'friendly'])
+          one('data-density', t.density, ['compact', 'comfortable'])
+          one('data-surface', t.surface, ['flat', 'raised', 'glass'])
+          one('data-buttons', t.buttons, ['soft', 'outline'])
+          one('data-backdrop', t.backdrop, ['dots', 'grid', 'grain', 'glow'])
+          one('data-icons', t.icons, ['thin', 'bold'])
+          if (hex(t.accent)) { d.setAttribute('data-accent', ''); d.style.setProperty('--seed', t.accent) }
+          if (hex(t.accent2)) { d.setAttribute('data-accent2', ''); d.style.setProperty('--seed2', t.accent2) }
+          // The product's name in the title, and its logo (or a monogram of its name) as the icon.
+          var id = JSON.parse(localStorage.getItem('base.brand.identity') || '{}')
+          var name = typeof id.name === 'string' && id.name.trim() ? id.name.trim().slice(0, 40) : null
+          if (name && document.title.slice(-siteName.length) === siteName) document.title = document.title.slice(0, -siteName.length) + name
+          var link = document.querySelector('link[rel="icon"]')
+          if (link && typeof id.logo === 'string' && /^data:image\/png;base64,/.test(id.logo) && !id.logoWide) { link.href = id.logo; link.type = 'image/png' }
+          else if (link && name) {
+            var c = hex(t.accent) ? t.accent : '#2f3572', n = parseInt(c.slice(1), 16)
+            var ink = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160 ? '#191813' : '#ffffff'
+            var letter = ((name.match(/[\p{L}\p{N}]/u) || ['?'])[0]).toUpperCase().replace(/[<>&'"]/g, '')
+            link.href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="' + c + '"/><text x="16" y="21.5" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="17" font-weight="600" fill="' + ink + '">' + letter + '</text></svg>')
+          }
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <slot />

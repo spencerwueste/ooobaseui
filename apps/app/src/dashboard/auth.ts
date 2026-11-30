@@ -1,11 +1,11 @@
 // The app's side of sign-in. The auth service (apps/auth) answers at /api/auth on this same origin (proxied in dev),
 // so the session cookie is first-party and every call just works.
 import { createAuthClient } from 'better-auth/solid'
-import { adminClient, organizationClient } from 'better-auth/client/plugins'
+import { adminClient, organizationClient, twoFactorClient } from 'better-auth/client/plugins'
 import { createMemo, createResource, createRoot } from 'solid-js'
 
 export const authClient = createAuthClient({
-  plugins: [organizationClient({ teams: { enabled: true } }), adminClient()],
+  plugins: [organizationClient({ teams: { enabled: true } }), adminClient(), twoFactorClient()],
 })
 
 /** A platform administrator (user.role = 'admin' on the auth service), as opposed to an organization's owner or admin. */
@@ -50,7 +50,16 @@ export const account = createRoot(() => {
     await refetchOrgs()
   }
 
-  return { session, orgs, orgsLoading, workspaces, member, activeOrg, activeWorkspace, activeOrgId, activeTeamId, switchTo, refresh }
+  /** True while a platform administrator is signed in as somebody else (the session carries `impersonatedBy`). */
+  const impersonating = () => !!(session().data?.session as { impersonatedBy?: string | null } | undefined)?.impersonatedBy
+  /** Ends the impersonation and returns to the administrator's own session, with a clean start so every page is read again. */
+  const stopImpersonating = async () => {
+    const r = await authClient.admin.stopImpersonating()
+    if (r.error) throw new Error(r.error.message ?? 'Couldn’t stop impersonating.')
+    location.assign('/app/admin')
+  }
+
+  return { session, orgs, orgsLoading, workspaces, member, activeOrg, activeWorkspace, activeOrgId, activeTeamId, switchTo, refresh, impersonating, stopImpersonating }
 })
 
 export const ROLE_LABEL: Record<string, string> = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer' }

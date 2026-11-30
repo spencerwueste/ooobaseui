@@ -1,0 +1,31 @@
+---
+// A floating pill, bottom left, for jumping between landing templates. Its styles are scoped, so it looks the same on
+// every template whatever that template's own CSS does.
+import { templates } from './registry'
+
+const here = Astro.url.pathname.replace(/\/$/, '') || '/'
+---
+<nav class="switcher" aria-label="Landing templates">
+  <span class="label">Template</span>
+  {templates.map(t => (
+    <a href={t.href} aria-current={here === t.href ? 'page' : undefined}>{t.name}</a>
+  ))}
+</nav>
+
+<style>
+  .switcher {
+    position: fixed; left: 16px; bottom: 16px; z-index: 1000;
+    display: flex; align-items: center; gap: 2px; padding: 4px;
+    border-radius: 999px; background: rgba(20, 20, 22, 0.82); backdrop-filter: blur(12px);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.25);
+    font: 500 13px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; letter-spacing: 0;
+  }
+  .label { padding: 0 8px 0 10px; color: rgba(255, 255, 255, 0.5); }
+  a {
+    padding: 8px 12px; border-radius: 999px; color: rgba(255, 255, 255, 0.85); text-decoration: none;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  a:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+  a[aria-current="page"] { background: #fff; color: #141416; }
+  @media print { .switcher { display: none; } }
+</style>

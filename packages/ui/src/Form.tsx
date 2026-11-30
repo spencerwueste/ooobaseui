@@ -19,10 +19,12 @@ export function Field(props: ParentProps<{ label: string; required?: boolean; er
   return (
     <div class={props.class}>
       <label class="block">
-        <span class="mb-1.5 flex items-center gap-1.5 text-[0.7812rem] font-medium text-muted-foreground">
-          <Show when={props.required}><span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-primary" title="Required" /></Show>
-          {props.label}<Show when={props.required}><span class="sr-only"> (required)</span></Show>
-        </span>
+        <Show when={props.label}>
+          <span class="mb-1.5 flex items-center gap-1.5 text-[0.7812rem] font-medium text-muted-foreground">
+            <Show when={props.required}><span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-primary" title="Required" /></Show>
+            {props.label}<Show when={props.required}><span class="sr-only"> (required)</span></Show>
+          </span>
+        </Show>
         {props.children}
       </label>
       <Show when={props.error}><p role="alert" class="m-0 mt-1 text-xs text-destructive">{props.error}</p></Show>
@@ -40,7 +42,7 @@ export function Row(props: ParentProps<{ label: string; hint?: string; required?
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 text-sm font-medium">
               <Show when={props.required}><span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-primary" title="Required" /></Show>
-              {props.label}
+              {props.label}<Show when={props.required}><span class="sr-only"> (required)</span></Show>
             </div>
             <Show when={props.hint}><p class="m-0 mt-0.5 text-[0.8125rem] text-muted-foreground">{props.hint}</p></Show>
           </div>
@@ -90,7 +92,7 @@ export function SearchButton(props: { value: string; onInput: (v: string) => voi
         class="grid size-8 shrink-0 place-items-center rounded-lg border border-input bg-card text-muted-foreground shadow-[0_1px_2px_rgb(0_0_0/0.05)] outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
         <Search class="size-4" stroke-width={1.75} />
       </button>}>
-      <div class="relative w-64 max-w-full">
+      <div class="relative w-64">
         <Search aria-hidden="true" class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-faint" stroke-width={1.75} />
         <input ref={el} type="search" aria-label={props.label} placeholder={props.placeholder ?? 'Search…'} value={props.value}
           onInput={e => props.onInput(e.currentTarget.value)} onBlur={() => { if (!props.value) setOpen(false) }}

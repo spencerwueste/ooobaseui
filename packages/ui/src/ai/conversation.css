@@ -1,0 +1,84 @@
+/* Keyframes and classes for the "conversation" group of the AI chat kit (MessageBubble, VoiceInput, FollowUp,
+   EditMessage, MessageQueue), ported from Pasta UI. Import after ai.css. */
+
+/* MessageBubble: typing dots */
+.message-bubble-typing {
+  animation: message-bubble-typing 1.2s ease-in-out infinite;
+}
+@keyframes message-bubble-typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+
+/* MessageBubble: streamed words fade in from a slight blur */
+.message-bubble-word {
+  animation: message-bubble-word 0.25s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes message-bubble-word {
+  from { opacity: 0; filter: blur(2px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+/* MessageBubble: sent / read ticks draw themselves (the path carries pathLength="1") */
+.message-bubble-check {
+  stroke-dasharray: 1;
+  animation: message-bubble-check 0.25s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes message-bubble-check {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* VoiceInput: scrolling waveform and transcript words */
+.voice-input-waveform {
+  animation: voice-input-scroll 8s linear infinite;
+}
+@keyframes voice-input-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.voice-input-word {
+  animation: voice-input-word 0.3s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes voice-input-word {
+  from { opacity: 0; filter: blur(3px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+/* FollowUp: chips stagger in (fill-mode backwards, so the faded state can take over afterwards) */
+.follow-up-item {
+  animation: follow-up-in 0.3s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+@keyframes follow-up-in {
+  from { opacity: 0; transform: translateX(-6px); filter: blur(3px); }
+}
+
+/* EditMessage: the bubble blurs in when the shown version changes */
+.edit-message-version {
+  animation: edit-message-version 0.2s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes edit-message-version {
+  from { opacity: 0; filter: blur(2px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+/* MessageQueue: rows fade in */
+.message-queue-row {
+  animation: message-queue-row 0.15s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+@keyframes message-queue-row {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-bubble-typing,
+  .message-bubble-word,
+  .message-bubble-check,
+  .voice-input-waveform,
+  .voice-input-word,
+  .follow-up-item,
+  .edit-message-version,
+  .message-queue-row {
+    animation: none;
+  }
+}

@@ -1,0 +1,19 @@
+---
+// Every component of @base/ui and @base/ui/ai by name (src/docs/Gallery.tsx): pointing at a name previews it live,
+// clicking opens its own page (gallery/[name].astro). The Components doc stays prose and a table, and links to those
+// pages by name (gallery/select). The gallery sits outside `.prose`: the docs' markdown styles are
+// unlayered, so they would beat the kit's Tailwind utilities (table cell padding, paragraph margins) inside it.
+import Docs from '../../../layouts/Docs.astro'
+import Gallery from '../../../docs/Gallery'
+---
+<Docs title="Live gallery" current="/docs/components/gallery">
+  <div class="prose">
+    <h1>Live gallery</h1>
+    <p class="text-[17px] text-muted-foreground">
+      Every component in the kit. Point at a name to preview it, click to open it live with sample data from the demo
+      app, its code and a link to where the dashboard uses it. The reference is on <a href="/docs/components">Components</a>.
+    </p>
+  </div>
+  <Gallery client:only="solid-js" />
+  <noscript><p class="text-[0.875rem] text-muted-foreground">The gallery runs in the browser; turn on JavaScript to see it.</p></noscript>
+</Docs>

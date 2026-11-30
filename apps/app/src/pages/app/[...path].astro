@@ -4,9 +4,29 @@
 import Html from '../../layouts/Html.astro'
 import App from '../../dashboard/App'
 import { REQUESTS } from '../../data/fake'
+import { slugOf } from '../../gallery/names'
+import { KIT_ON } from '../../dashboard/requests/kit'
+import { KIT_ON_OVERVIEW } from '../../dashboard/overview/kit'
+import { SCREENS } from '../../dashboard/preview/screens'
+// The galleries' component pages, named from the registries' source: importing the registries themselves would run
+// browser-only code (the requests store, the client-only kit) during the build.
+import chatSource from '../../dashboard/assistant/demos.tsx?raw'
+import overviewSource from '../../dashboard/overview/demos.tsx?raw'
+import requestsSource from '../../dashboard/requests/demos.tsx?raw'
 
 export function getStaticPaths() {
-  const paths = [undefined, 'sign-in', 'reset-password', 'requests', 'reports', 'team', 'settings', 'admin', ...REQUESTS.map(r => `requests/${r.id}`)]
+  // Astro lifts this function out of the page, so everything it uses is an import or defined inside it.
+  const names = (src: string) => [...src.matchAll(/^  \{ name: '(\w+)'/gm)].map(m => slugOf(m[1]))
+  const chat = names(chatSource)
+  const parts = [...names(requestsSource), ...Object.keys(KIT_ON).map(slugOf)]
+  const overview = [...names(overviewSource), ...KIT_ON_OVERVIEW.map(slugOf)]
+  const gallery = (base: string, slugs: string[]) => [base, ...slugs.map(s => `${base}/${s}`)]
+  const paths = [
+    undefined, 'sign-in', 'reset-password', 'inbox', 'requests', 'reports', 'assistant', 'team', 'settings', 'admin',
+    ...gallery('assistant/components', chat), ...gallery('overview/components', overview), ...gallery('requests/components', parts),
+    ...SCREENS.map(s => `preview/${s.id}`),
+    ...REQUESTS.flatMap(r => [`requests/${r.id}`, ...gallery(`requests/${r.id}/components`, parts)]),
+  ]
   return paths.map(path => ({ params: { path } }))
 }
 ---

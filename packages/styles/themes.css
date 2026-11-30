@@ -1,0 +1,282 @@
+/* Themes: what the theme picker (apps/app/src/dashboard/theme) can change. Import after theme.css.
+   <html> carries the choices as attributes, set before first paint by the script in the app's Html layout:
+     data-mode="light|dark"            data-neutral="grey|slate|tinted"  (absent = warm paper)
+     data-accent + style="--seed:#…"   (absent = the kit's indigo)
+     data-accent2 + style="--seed2:#…" (a second accent for highlights, badges and selected rows; absent = none)
+     data-radius="sharp|round"         data-density="compact|comfortable"
+     data-type="modern|technical|friendly"  (absent = editorial: Newsreader headings over Inter)
+     data-surface="flat|raised|glass"  (absent = bordered)    data-buttons="soft|outline"  (absent = solid)
+     data-backdrop="dots|grid|grain|glow"  (absent = none)    data-icons="thin|bold"  (absent = regular)
+   With none of them set, nothing here applies and the kit looks exactly as theme.css draws it.
+   The same attributes work on any element, not only <html>: a wrapper that sets all of them (and --seed) is a
+   self-contained preview of another theme (the Brand settings' cards), whatever the page around it is wearing. So
+   everything here is a custom property declared on the element that carries the attribute: what a .surface or a
+   .btn-primary wears is whatever its nearest themed ancestor said.
+   Everything is worked out in CSS from a few seeds: --seed (the accent), --seed2 (the second accent), --ntone / --nc
+   (a colour whose hue the neutrals take, and how much of it), --rs (how round). */
+
+:root { --seed: #2f3572; --rs: 1; }
+:root, [data-mode="light"] {
+  --nh: 95;
+  --nc: 1;
+  --ntone: oklch(0.5 0.1 95);
+  /* A lighter cut of the accent for marks on a surface (chart columns, lines): the pigment itself is too dark. */
+  --mark: #5560c4;
+  --code-bg: #21211c;
+  --code-fg: #ebe8db;
+  --chart-grid: #ece8da;
+}
+
+/* ---- Neutral tone (light) ---- */
+[data-neutral="warm"] { --nh: 95; --nc: 1; --ntone: oklch(0.5 0.1 95); }
+[data-neutral="grey"] { --nh: 0; --nc: 0; --ntone: oklch(0.5 0 0); }
+[data-neutral="slate"] { --nh: 255; --nc: 1.1; --ntone: oklch(0.5 0.1 255); }
+/* Tinted: the greys lean toward the accent's own hue, a little more strongly than slate leans blue. */
+[data-neutral="tinted"] { --nc: 1.5; --ntone: var(--seed); }
+:is([data-neutral="grey"], [data-neutral="slate"], [data-neutral="tinted"]) {
+  --background: oklch(from var(--ntone) 0.953 calc(0.008 * var(--nc)) h);
+  --foreground: oklch(from var(--ntone) 0.205 calc(0.012 * var(--nc)) h);
+  --card: oklch(from var(--ntone) 0.985 calc(0.004 * var(--nc)) h);
+  --secondary: oklch(from var(--ntone) 0.93 calc(0.009 * var(--nc)) h);
+  --muted: oklch(from var(--ntone) 0.935 calc(0.008 * var(--nc)) h);
+  --muted-foreground: oklch(from var(--ntone) 0.46 calc(0.014 * var(--nc)) h);
+  --accent: oklch(from var(--ntone) 0.91 calc(0.01 * var(--nc)) h);
+  --border: oklch(from var(--ntone) 0.9 calc(0.009 * var(--nc)) h);
+  --input: oklch(from var(--ntone) 0.84 calc(0.012 * var(--nc)) h);
+  --input-hover: oklch(from var(--ntone) 0.75 calc(0.014 * var(--nc)) h);
+  --subtle: oklch(from var(--ntone) 0.962 calc(0.006 * var(--nc)) h);
+  --faint: oklch(from var(--ntone) 0.56 calc(0.014 * var(--nc)) h);
+  --field: oklch(from var(--ntone) 0.953 calc(0.008 * var(--nc)) h);
+  --kbd: oklch(from var(--ntone) 0.205 calc(0.012 * var(--nc)) h / 0.07);
+  --chart-grid: oklch(from var(--ntone) 0.92 calc(0.008 * var(--nc)) h);
+}
+:is([data-neutral="grey"], [data-neutral="slate"], [data-neutral="tinted"]) .rail {
+  --background: oklch(from var(--ntone) 0.24 calc(0.008 * var(--nc)) h);
+  --foreground: oklch(from var(--ntone) 0.93 calc(0.008 * var(--nc)) h);
+  --muted-foreground: oklch(from var(--ntone) 0.71 calc(0.012 * var(--nc)) h);
+  --accent: oklch(from var(--ntone) 0.32 calc(0.01 * var(--nc)) h);
+  --border: oklch(from var(--ntone) 0.33 calc(0.01 * var(--nc)) h);
+  --faint: oklch(from var(--ntone) 0.62 calc(0.012 * var(--nc)) h);
+}
+
+/* ---- Accent (light) ---- */
+[data-accent] {
+  --primary: var(--seed);
+  /* White on a dark accent, ink on a light one: lightness snaps to 0 or 1 either side of 0.65. */
+  --primary-foreground: oklch(from var(--seed) clamp(0, (0.65 - l) * 999, 1) 0 0);
+  --primary-hover: oklch(from var(--seed) calc(l - 0.05) c h);
+  --ring: oklch(from var(--seed) calc(l + 0.1) c h);
+  --selected: color-mix(in oklab, var(--seed) 8%, var(--card));
+  --mark: oklch(from var(--seed) clamp(0.5, l + 0.12, 0.62) c h);
+  --peri: oklch(from var(--seed) 0.78 min(c, 0.11) h);
+  --peri-wash: oklch(from var(--seed) 0.95 min(c, 0.02) h);
+  --indigo-ink: oklch(from var(--seed) 0.22 min(c, 0.07) h);
+  --indigo-deep: oklch(from var(--seed) 0.28 min(c, 0.1) h);
+}
+[data-accent] .rail {
+  --primary: oklch(from var(--seed) 0.78 min(c, 0.12) h);
+  --ring: oklch(from var(--seed) 0.78 min(c, 0.12) h);
+}
+
+/* ---- Dark mode: every neutral from --nh / --nc, the accent lifted from --seed ---- */
+[data-mode="light"] { color-scheme: light; }
+[data-mode="dark"] {
+  color-scheme: dark;
+  --background: oklch(from var(--ntone) 0.185 calc(0.006 * var(--nc)) h);
+  --foreground: oklch(from var(--ntone) 0.93 calc(0.012 * var(--nc)) h);
+  --card: oklch(from var(--ntone) 0.225 calc(0.006 * var(--nc)) h);
+  --secondary: oklch(from var(--ntone) 0.27 calc(0.008 * var(--nc)) h);
+  --muted: oklch(from var(--ntone) 0.26 calc(0.008 * var(--nc)) h);
+  --muted-foreground: oklch(from var(--ntone) 0.72 calc(0.014 * var(--nc)) h);
+  --accent: oklch(from var(--ntone) 0.3 calc(0.01 * var(--nc)) h);
+  --border: oklch(from var(--ntone) 0.31 calc(0.01 * var(--nc)) h);
+  --input: oklch(from var(--ntone) 0.39 calc(0.012 * var(--nc)) h);
+  --input-hover: oklch(from var(--ntone) 0.5 calc(0.014 * var(--nc)) h);
+  --subtle: oklch(from var(--ntone) 0.205 calc(0.006 * var(--nc)) h);
+  --faint: oklch(from var(--ntone) 0.6 calc(0.014 * var(--nc)) h);
+  --field: oklch(from var(--ntone) 0.185 calc(0.006 * var(--nc)) h);
+  --kbd: oklch(from var(--ntone) 0.93 calc(0.012 * var(--nc)) h / 0.1);
+  --chart-grid: oklch(from var(--ntone) 0.27 calc(0.008 * var(--nc)) h);
+  --code-bg: oklch(from var(--ntone) 0.155 calc(0.006 * var(--nc)) h);
+
+  --primary: oklch(from var(--seed) 0.78 min(c, 0.12) h);
+  --primary-foreground: oklch(from var(--ntone) 0.2 calc(0.012 * var(--nc)) h);
+  --primary-hover: oklch(from var(--seed) 0.84 min(c, 0.1) h);
+  --ring: oklch(from var(--seed) 0.78 min(c, 0.12) h);
+  --selected: color-mix(in oklab, var(--primary) 14%, var(--card));
+  --mark: oklch(from var(--seed) 0.7 min(c, 0.14) h);
+  --peri: oklch(from var(--seed) 0.78 min(c, 0.11) h);
+  --peri-wash: oklch(from var(--seed) 0.3 min(c, 0.05) h);
+
+  --destructive: #e08a5e;
+  --success: #8fbf6a;
+  --warning: #d9b04a;
+  --info: #8fb0cf;
+  --info-subtle: rgb(143 176 207 / 0.14);
+
+  --paper: var(--card);
+  --ink: var(--foreground);
+}
+/* The rail sits a step below the page in the dark, so the sheet still reads as raised. */
+[data-mode="dark"] .rail {
+  --background: oklch(from var(--ntone) 0.155 calc(0.006 * var(--nc)) h);
+  --foreground: oklch(from var(--ntone) 0.93 calc(0.012 * var(--nc)) h);
+  --muted-foreground: oklch(from var(--ntone) 0.7 calc(0.014 * var(--nc)) h);
+  --accent: oklch(from var(--ntone) 0.25 calc(0.01 * var(--nc)) h);
+  --border: oklch(from var(--ntone) 0.26 calc(0.01 * var(--nc)) h);
+  --faint: oklch(from var(--ntone) 0.58 calc(0.014 * var(--nc)) h);
+  --primary: oklch(from var(--seed) 0.78 min(c, 0.12) h);
+  --primary-foreground: oklch(from var(--ntone) 0.2 calc(0.012 * var(--nc)) h);
+  --ring: oklch(from var(--seed) 0.78 min(c, 0.12) h);
+}
+[data-mode="dark"] dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+
+/* ---- Second accent: highlights, badges and selected states. --highlight is the colour as text or a mark (darkened
+   to read on the card in the light, lifted in the dark); --highlight-subtle is its tint behind a chip or a row. It
+   takes over the info tone, so "submitted" chips, info notes and selected rows wear it. ---- */
+[data-accent2] {
+  --highlight: oklch(from var(--seed2) clamp(0.3, l, 0.5) max(c, 0.06) h);
+  --highlight-subtle: color-mix(in oklab, var(--seed2) 12%, transparent);
+  --selected: color-mix(in oklab, var(--seed2) 10%, var(--card));
+  --info: var(--highlight);
+  --info-subtle: var(--highlight-subtle);
+}
+[data-mode="dark"][data-accent2] {
+  --highlight: oklch(from var(--seed2) 0.8 clamp(0.06, c, 0.13) h);
+  --highlight-subtle: color-mix(in oklab, var(--seed2) 22%, transparent);
+  --selected: color-mix(in oklab, var(--seed2) 16%, var(--card));
+}
+
+/* ---- Corners: Tailwind's radius scale times --rs ---- */
+[data-radius="default"] { --rs: 1; }
+[data-radius="sharp"] { --rs: 0.35; }
+[data-radius="round"] { --rs: 1.5; }
+[data-radius] {
+  --radius: calc(0.625rem * var(--rs));
+  --radius-xs: calc(0.125rem * var(--rs));
+  --radius-sm: calc(0.25rem * var(--rs));
+  --radius-md: calc(0.375rem * var(--rs));
+  --radius-lg: calc(0.5rem * var(--rs));
+  --radius-xl: calc(0.75rem * var(--rs));
+  --radius-2xl: calc(1rem * var(--rs));
+  --radius-3xl: calc(1.5rem * var(--rs));
+}
+
+/* ---- Type: a pairing, not a free choice of fonts. Headings are set with the font-serif class throughout, at the
+   serif's light weight; a sans or mono heading needs more weight and tighter tracking to hold the same place. ---- */
+[data-type="editorial"] { --type-heading: "Newsreader", ui-serif, Georgia, serif; --type-body: "Inter", ui-sans-serif, system-ui, sans-serif; }
+[data-type="modern"] { --type-heading: "Inter", ui-sans-serif, system-ui, sans-serif; --type-body: "Inter", ui-sans-serif, system-ui, sans-serif; }
+[data-type="technical"] { --type-heading: "JetBrains Mono", ui-monospace, monospace; --type-body: "Inter", ui-sans-serif, system-ui, sans-serif; }
+[data-type="friendly"] { --type-heading: "Nunito", ui-rounded, system-ui, sans-serif; --type-body: "Nunito", ui-rounded, system-ui, sans-serif; }
+:is([data-type="modern"], [data-type="friendly"]) { --type-heading-weight: 600; --type-heading-tracking: -0.015em; }
+[data-type="technical"] { --type-heading-weight: 500; --type-heading-tracking: -0.04em; }
+[data-type="editorial"] { --type-heading-weight: 400; --type-heading-tracking: normal; }
+[data-type] :is(.font-serif, .prose h1, .prose h2) { font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking); }
+
+/* ---- Density: everything is sized in rem, so the root size is the one dial ---- */
+html[data-density="compact"] { font-size: 100%; }
+html[data-density="comfortable"] { font-size: 125%; }
+
+/* ---- Surfaces: the sheet a page sits on and the cards in it (anything with the .surface class). Bordered is the
+   kit's own; flat drops the hairline and the shadow (a card inside another card or a dialog takes a tint instead, so
+   it doesn't vanish); raised trades the hairline for a soft lift; glass is see-through and blurs what's behind it,
+   which wants a backdrop to have something to blur. ---- */
+:root, [data-surface="bordered"] {
+  --surface-border: var(--border);
+  --surface-shadow: 0 1px 3px rgb(0 0 0 / 0.04);
+  --surface-bg: var(--card);
+  --surface-blur: none;
+}
+[data-surface="flat"] { --surface-border: transparent; --surface-shadow: none; --surface-bg: var(--card); --surface-blur: none; }
+[data-surface="raised"] {
+  --surface-border: color-mix(in oklab, var(--border) 45%, transparent);
+  --surface-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px -6px rgb(0 0 0 / 0.1);
+  --surface-bg: var(--card);
+  --surface-blur: none;
+}
+[data-surface="glass"] {
+  --surface-border: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --surface-shadow: 0 10px 36px -10px rgb(0 0 0 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.4);
+  --surface-bg: color-mix(in oklab, var(--card) 66%, transparent);
+  --surface-blur: blur(20px) saturate(1.5);
+}
+[data-mode="dark"]:is([data-surface="raised"]) { --surface-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -6px rgb(0 0 0 / 0.45); }
+[data-mode="dark"]:is([data-surface="glass"]) {
+  --surface-bg: color-mix(in oklab, var(--card) 58%, transparent);
+  --surface-shadow: 0 12px 40px -10px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+/* In the components layer, so an element's own utilities (a hover border, a ring) still win over it. A .surface
+   element keeps its border width and corners as classes and leaves the colours, shadow and ground to this. */
+@layer components {
+  .surface {
+    border-color: var(--surface-border);
+    box-shadow: var(--surface-shadow);
+    background-color: var(--surface-bg);
+    backdrop-filter: var(--surface-blur);
+  }
+  /* One blur is enough: a glass card inside a glass sheet is only tinted. */
+  .surface .surface { backdrop-filter: none; }
+  [data-surface="flat"] :is(.surface, dialog, [role="dialog"]) .surface { --surface-bg: var(--muted); }
+}
+
+/* ---- Buttons: the primary button (.btn-primary) solid in the accent, a soft tint of it, or an outline. With round
+   corners every button (.btn) is a pill. ---- */
+:root, [data-buttons="solid"] {
+  --btn-bg: var(--primary); --btn-fg: var(--primary-foreground); --btn-border: transparent; --btn-hover: var(--primary-hover);
+}
+[data-buttons="soft"] {
+  --btn-bg: color-mix(in oklab, var(--primary) 14%, var(--card));
+  --btn-fg: var(--primary);
+  --btn-border: transparent;
+  --btn-hover: color-mix(in oklab, var(--primary) 22%, var(--card));
+}
+[data-buttons="outline"] {
+  --btn-bg: transparent;
+  --btn-fg: var(--primary);
+  --btn-border: var(--primary);
+  --btn-hover: color-mix(in oklab, var(--primary) 9%, transparent);
+}
+@layer components {
+  .btn-primary { background-color: var(--btn-bg); color: var(--btn-fg); border-color: var(--btn-border); }
+  .btn-primary:hover:not(:disabled) { background-color: var(--btn-hover); }
+}
+/* Unlayered, so it beats the button's own rounded-* class. */
+[data-radius="round"] .btn { border-radius: 9999px; }
+
+/* ---- Backdrop: a pattern on the canvas behind the work (anything with the .backdrop class). ---- */
+:root, [data-backdrop="none"] { --backdrop: none; --backdrop-size: auto; }
+[data-backdrop="dots"] {
+  --backdrop: radial-gradient(circle, color-mix(in oklab, var(--foreground) 16%, transparent) 1px, transparent 1.6px);
+  --backdrop-size: 18px 18px;
+}
+[data-backdrop="grid"] {
+  --backdrop: linear-gradient(color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px);
+  --backdrop-size: 32px 32px;
+}
+[data-backdrop="grain"] {
+  --backdrop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --backdrop-size: 220px 220px;
+}
+[data-backdrop="glow"] {
+  --backdrop: radial-gradient(55% 60% at 8% 0%, color-mix(in oklab, var(--primary) 20%, transparent), transparent 70%),
+    radial-gradient(50% 55% at 100% 100%, color-mix(in oklab, var(--highlight, var(--peri)) 18%, transparent), transparent 70%);
+  --backdrop-size: 100% 100%;
+}
+.backdrop { background-image: var(--backdrop); background-size: var(--backdrop-size); }
+
+/* ---- Icons: one stroke weight for every Lucide icon (they carry the .lucide class), over what each was drawn with.
+   Regular leaves each icon as drawn. (A preview set to regular inside a page set to thin or bold follows the page.) ---- */
+[data-icons="thin"] svg.lucide { stroke-width: 1.25; }
+[data-icons="bold"] svg.lucide { stroke-width: 2.25; }
+
+/* ---- Second accent elsewhere: count chips take its tint. ---- */
+[data-accent2] .count { background-color: var(--highlight-subtle); color: var(--highlight); }
+
+/* Switching theme eases the colours across instead of snapping (set for a moment by the picker). */
+html[data-theming] *, html[data-theming] *::before, html[data-theming] *::after {
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, fill 200ms ease, stroke 200ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theming] *, html[data-theming] *::before, html[data-theming] *::after { transition: none !important; }
+}

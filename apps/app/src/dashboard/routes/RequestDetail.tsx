@@ -1,65 +1,63 @@
-import { For, Show } from 'solid-js'
-import { useParams } from '@solidjs/router'
-import { Button, Card, Empty, Eyebrow, Section, fmtDate, fmtDateTime, fmtMoney } from '@base/ui'
-import { requests, loaded, update } from '../stores/requests'
+import { Show } from 'solid-js'
+import { A, useParams, useSearchParams } from '@solidjs/router'
+import Blocks from 'lucide-solid/icons/blocks'
+import { Empty, buttonClass, cx } from '@base/ui'
+import { requests, loaded, update, edit, setNotes, comments, currentUser, postComment, editComment, deleteComment } from '../stores/requests'
 import { Page } from '../components/Page'
-import { PriorityText, StatusBadge } from '../components/StatusBadge'
+import { DETAILS_LEVELS, HEADER_LEVELS, NOTES_LEVELS, RequestActions, RequestDetails, RequestHeader, RequestNotes, type DetailsLevel, type HeaderLevel, type NotesLevel } from '../components/RequestParts'
+import { RequestActivity } from '../components/RequestActivity'
+import { ActivityToggle } from '../components/ActivityToggle'
+import { activityOpen } from '../stores/activityPanel'
+import { namesOn } from '../requests/demos'
+import { useSummon } from '../requests/summon'
+import { useVariants } from '../inspect/variants'
 
+// The parts carry data-component so /requests/:id/components can point at them (?show=<Name>, ../requests/summon.ts).
 export default function RequestDetail() {
   const params = useParams<{ id: string }>()
   const r = () => requests.find(x => x.id === params.id)
-  const open = () => r() && (r()!.status === 'submitted' || r()!.status === 'pending')
+  useSummon({ names: namesOn('detail') })
+  // ?header=0…4 picks one of the RequestHeader levels (the gallery's “See it in …” sets it); the Variants menu beside Inspect changes it.
+  const [search, setSearch] = useSearchParams<{ header?: string; details?: string; notes?: string }>()
+  const level = () => { const n = Number(search.header ?? 1); return (Number.isInteger(n) && n >= 0 && n < HEADER_LEVELS.length ? n : 1) as HeaderLevel }
+  const detailsLevel = () => { const n = Number(search.details ?? 3); return (Number.isInteger(n) && n >= 0 && n < DETAILS_LEVELS.length ? n : 3) as DetailsLevel }
+  const notesLevel = () => { const n = Number(search.notes ?? 5); return (Number.isInteger(n) && n >= 0 && n < NOTES_LEVELS.length ? n : 5) as NotesLevel }
+  useVariants([
+    { label: 'Header', levels: HEADER_LEVELS, value: level, set: n => setSearch({ header: String(n) }) },
+    { label: 'Details', levels: DETAILS_LEVELS, value: detailsLevel, set: n => setSearch({ details: String(n) }) },
+    { label: 'Notes', levels: NOTES_LEVELS, value: notesLevel, set: n => setSearch({ notes: String(n) }) },
+  ])
+  const at = () => requests.findIndex(x => x.id === params.id)
   return (
     <Page crumbs={[{ label: 'Requests', href: '/requests' }, { label: params.id }]}
-      actions={<Show when={r()}>
-        <Show when={r()!.status === 'draft'}><Button variant="primary" onClick={() => update(params.id, 'submitted', 'Submitted for review')}>Submit</Button></Show>
-        <Show when={open()}>
-          <Button onClick={() => update(params.id, 'pending', 'Asked for more information')}>Request info</Button>
-          <Button variant="danger" onClick={() => update(params.id, 'rejected', 'Rejected')}>Reject</Button>
-          <Button variant="primary" onClick={() => update(params.id, 'approved', 'Approved')}>Approve</Button>
+      actions={<>
+        <Show when={r()}>
+          <span data-component="RequestActions Button" class="flex items-center gap-2">
+            <RequestActions status={r()!.status} onAction={(s, note) => update(params.id, s, note)} />
+          </span>
         </Show>
-      </Show>}>
-      <Show when={r()} fallback={<Empty text={loaded() ? `No request ${params.id}` : 'Loading…'} />}>{req => (
-        <div class="grid lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div class="min-w-0">
-            <div class="px-5 pb-2 pt-6">
-              <Eyebrow>{req().id} · {req().team}</Eyebrow>
-              <div class="mt-1 flex flex-wrap items-center gap-3">
-                <h1 class="m-0 font-serif text-[1.75rem] font-normal leading-tight">{req().title}</h1>
-                <StatusBadge status={req().status} />
-              </div>
-              <p class="m-0 mt-1 text-muted-foreground">{req().customer}</p>
-            </div>
-            <Section title="Details">
-              <dl class="m-0 grid grid-cols-2 gap-x-6 gap-y-4 text-[0.8125rem] sm:grid-cols-3">
-                <Item label="Amount"><span class="font-mono">{fmtMoney(req().amount)}</span></Item>
-                <Item label="Priority"><PriorityText priority={req().priority} /></Item>
-                <Item label="Owner">{req().owner}</Item>
-                <Item label="Created">{fmtDate(req().createdAt)}</Item>
-                <Item label="Due">{fmtDate(req().dueAt)}</Item>
-                <Item label="Team">{req().team}</Item>
-              </dl>
-            </Section>
-            <Section title="Notes"><p class="m-0 max-w-prose text-[0.875rem] leading-relaxed">{req().notes || '—'}</p></Section>
+        <A href={`/requests/${params.id}/components`} class={buttonClass('outline')} title="Every component this page is built from">
+          <Blocks class="size-4" stroke-width={1.75} />Components
+        </A>
+        <ActivityToggle />
+      </>}>
+      <Show when={r()} fallback={<div data-component="Empty"><Empty text={loaded() ? `No request ${params.id}` : 'Loading…'} /></div>}>{req => (
+        <div data-ask-scope={`request:${req().id}`} class="flex flex-col lg:h-full lg:flex-row">
+          <div class="min-w-0 lg:flex-1 lg:overflow-y-auto">
+            <div data-component="RequestHeader Eyebrow" class="vt-detail" data-request={req().id}><RequestHeader req={req()} level={level()} prev={requests[at() - 1]?.id} next={requests[at() + 1]?.id} position={at() >= 0 ? `${at() + 1} / ${requests.length}` : undefined} /></div>
+            <div data-component="RequestDetails Section" class="vt-rise border-t border-border"><RequestDetails req={req()} level={detailsLevel()} onEdit={(patch, what) => edit(params.id, patch, what)} /></div>
+            <div data-component="RequestNotes Section" class="vt-rise border-t border-border"><RequestNotes req={req()} level={notesLevel()} onSave={t => setNotes(params.id, t)} /></div>
           </div>
-          <aside class="border-border p-5 max-lg:border-t lg:border-l" aria-label="History">
-            <h2 class="m-0 mb-4 font-serif text-[1.0625rem] font-normal">History</h2>
-            <ol class="m-0 list-none space-y-4 p-0">
-              <For each={[...req().history].reverse()}>{e => (
-                <li class="relative pl-5 text-[0.8125rem]">
-                  <span aria-hidden="true" class="absolute left-0 top-1.5 size-2 rounded-full bg-primary" />
-                  <p class="m-0">{e.what}</p>
-                  <p class="m-0 text-xs text-muted-foreground">{e.who} · {fmtDateTime(e.at)}</p>
-                </li>
-              )}</For>
-            </ol>
+          {/* The feed scrolls on its own and its comment box stays at the bottom of the column. */}
+          <aside data-component="RequestActivity" aria-label="Activity" aria-hidden={!activityOpen()} inert={!activityOpen()}
+            class={cx('shrink-0 overflow-hidden transition-[width] duration-200 ease-linear motion-reduce:transition-none max-lg:hidden', activityOpen() && 'max-lg:block lg:w-[22rem]', !activityOpen() && 'lg:w-0')}>
+            <div class="vt-rise flex h-full min-h-0 flex-col border-border px-4 pb-4 max-lg:h-[36rem] max-lg:border-t lg:w-[22rem] lg:border-l">
+              <RequestActivity class="flex-1" req={req()} comments={comments[params.id] ?? []} me={currentUser()}
+                onPost={(b, parent) => postComment(params.id, b, parent)} onEdit={(id, b) => editComment(params.id, id, b)} onDelete={id => deleteComment(params.id, id)} />
+            </div>
           </aside>
         </div>
       )}</Show>
     </Page>
   )
 }
-
-const Item = (p: { label: string; children: any }) => (
-  <div><dt class="text-xs text-muted-foreground">{p.label}</dt><dd class="m-0 mt-0.5">{p.children}</dd></div>
-)

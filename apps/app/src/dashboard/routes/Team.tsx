@@ -6,14 +6,13 @@ import { Avatar } from '@base/ui/avatar'
 import { Select } from '@base/ui/select'
 import UserPlus from 'lucide-solid/icons/user-plus'
 import { account, authClient, canManage, roleLabel } from '../auth'
-import { Page } from '../components/Page'
 
 type Member = { id: string; role: string; userId: string; createdAt: string | Date; user: { name: string; email: string } }
 type Invitation = { id: string; email: string; role: string; status: string; expiresAt: string | Date; teamId?: string | null }
 type Team = { id: string; name: string; isDefault?: boolean }
 const ROLES = ['owner', 'admin', 'member', 'viewer'] as const
 
-export default function Team() {
+export function TeamPanel() {
   const [org, { refetch }] = createResource(() => account.activeOrgId() ?? undefined, async () => {
     const r = await authClient.organization.getFullOrganization()
     if (r.error) throw new Error(r.error.message)
@@ -37,8 +36,8 @@ export default function Team() {
   }
 
   return (
-    <Page crumbs={[{ label: 'Team' }]} count={org()?.members.length}
-      actions={<Show when={canManage()}><Button variant="primary" onClick={() => setInviting(true)}><UserPlus class="size-4" stroke-width={1.75} />Invite people</Button></Show>}>
+    <div>
+      <div class="flex justify-end px-5 pb-1 empty:hidden"><Show when={canManage()}><Button variant="primary" onClick={() => setInviting(true)}><UserPlus class="size-4" stroke-width={1.75} />Invite people</Button></Show></div>
       <Show when={error()}><p role="alert" class="m-0 border-b border-border bg-destructive/10 px-5 py-2.5 text-sm text-destructive">{error()}</p></Show>
       <Show when={org()} fallback={<p class="p-5 text-sm text-faint">{org.error ? (org.error as Error).message : 'Loading…'}</p>}>{o => (
         <>
@@ -112,7 +111,7 @@ export default function Team() {
       )}</Show>
 
       <InviteDialog open={inviting()} teams={teams() ?? []} onClose={() => setInviting(false)} onSent={() => { void refetch() }} />
-    </Page>
+    </div>
   )
 }
 

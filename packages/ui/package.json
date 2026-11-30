@@ -7,7 +7,10 @@
     ".": "./src/index.ts",
     "./select": "./src/Select.tsx",
     "./avatar": "./src/Avatar.tsx",
-    "./pagination": "./src/Pagination.tsx"
+    "./pagination": "./src/Pagination.tsx",
+    "./ai": "./src/ai/index.ts",
+    "./ai/styles.css": "./src/ai/styles.css",
+    "./billing": "./src/billing/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

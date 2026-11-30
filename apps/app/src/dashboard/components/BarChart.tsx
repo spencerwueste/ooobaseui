@@ -5,9 +5,10 @@
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { Segmented } from '@base/ui'
 
-const BAR = '#5560c4'
+// The theme's first chart colour when it has brand charts (stores/theme.ts sets --chart-1), else the accent's mark.
+const BAR = 'var(--chart-1, var(--mark))'
 
-export function BarChart(props: { title: string; data: { label: string; value: number }[]; unit: string }) {
+export function BarChart(props: { title: string; data: { label: string; value: number }[]; unit: string; ask?: string }) {
   const [view, setView] = createSignal<'chart' | 'table'>('chart')
   const [hover, setHover] = createSignal<number>()
   const W = 640, H = 220, PAD = { t: 22, r: 8, b: 26, l: 30 }
@@ -27,7 +28,7 @@ export function BarChart(props: { title: string; data: { label: string; value: n
   }
 
   return (
-    <figure class="m-0">
+    <figure data-ask={props.ask} class="m-0">
       <figcaption class="mb-3 flex items-center justify-between gap-3">
         <span class="font-serif text-[1.0625rem]">{props.title}</span>
         <Segmented label="View as" value={view()} onChange={setView} options={[{ value: 'chart', label: 'Chart' }, { value: 'table', label: 'Table' }]} />
@@ -42,18 +43,18 @@ export function BarChart(props: { title: string; data: { label: string; value: n
             <g aria-hidden="true">
               <For each={ticks()}>{t => (
                 <>
-                  <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="#e4e0d3" stroke-width="1" />
-                  <text x={PAD.l - 8} y={y(t)} dy="0.32em" text-anchor="end" font-size="11" fill="#5c5a4f" font-family="JetBrains Mono, monospace">{t}</text>
+                  <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="var(--border)" stroke-width="1" />
+                  <text x={PAD.l - 8} y={y(t)} dy="0.32em" text-anchor="end" font-size="11" fill="var(--muted-foreground)" font-family="JetBrains Mono, monospace">{t}</text>
                 </>
               )}</For>
               <For each={props.data}>{(d, i) => (
                 <>
                   <path d={path(i(), d.value)} fill={BAR} opacity={hover() === undefined || hover() === i() ? 1 : 0.55} />
                   <Show when={i() % 2 === 1 || props.data.length <= 6}>
-                    <text x={x(i()) + barW() / 2} y={H - 8} text-anchor="middle" font-size="11" fill="#5c5a4f">{d.label}</text>
+                    <text x={x(i()) + barW() / 2} y={H - 8} text-anchor="middle" font-size="11" fill="var(--muted-foreground)">{d.label}</text>
                   </Show>
                   <Show when={i() === peak()}>
-                    <text x={x(i()) + barW() / 2} y={y(d.value) - 6} text-anchor="middle" font-size="11" font-weight="600" fill="#191813">{d.value}</text>
+                    <text x={x(i()) + barW() / 2} y={y(d.value) - 6} text-anchor="middle" font-size="11" font-weight="600" fill="var(--foreground)">{d.value}</text>
                   </Show>
                   {/* Hit target: the whole band, taller than the column. */}
                   <rect x={PAD.l + i() * band()} y={PAD.t} width={band()} height={H - PAD.t - PAD.b} fill="transparent"

@@ -22,6 +22,7 @@ export function Select(p: JSX.SelectHTMLAttributes<HTMLSelectElement>) {
     setSelected(sel.selectedIndex)
   }
   onMount(() => {
+    // A modal <dialog> sits in the top layer, so the list must mount inside it to be seen.
     setMount((sel.closest('dialog') as HTMLElement | null) ?? document.body)
     sync()
     const mo = new MutationObserver(sync)
@@ -34,10 +35,12 @@ export function Select(p: JSX.SelectHTMLAttributes<HTMLSelectElement>) {
     <div class={cx('relative', wide() ? 'inline-block' : 'block')}>
       <select {...r} ref={sel} tabindex="-1" aria-hidden="true" class="pointer-events-none absolute size-px opacity-0" />
       <KSelect<Opt> options={opts()} optionValue="key" optionTextValue="label" optionDisabled="disabled" disallowEmptySelection
-        value={opts()[selected()] ?? null} disabled={r.disabled}
+        value={opts()[selected()] ?? null} disabled={r.disabled} validationState={r['aria-invalid'] ? 'invalid' : 'valid'}
         onChange={o => {
           if (!o) return
           const i = opts().findIndex(x => x.key === o.key)
+          // Only a new pick counts. When the value changes from outside, the list can call back with the option it
+          // showed before syncing; passing that on would write the old value back over the new one.
           if (i < 0 || i === sel.selectedIndex || i === selected()) return
           sel.selectedIndex = i
           sel.dispatchEvent(new Event('change', { bubbles: true }))
@@ -54,7 +57,7 @@ export function Select(p: JSX.SelectHTMLAttributes<HTMLSelectElement>) {
           <KSelect.Icon><ChevronDown aria-hidden="true" class="size-3.5 shrink-0 text-faint" stroke-width={2} /></KSelect.Icon>
         </KSelect.Trigger>
         <KSelect.Portal mount={mount()}>
-          <KSelect.Content class="z-50 min-w-[var(--kb-popper-anchor-width)] overflow-hidden rounded-xl border border-border bg-card shadow-lg duration-100 data-[expanded]:animate-in data-[expanded]:fade-in-0 data-[expanded]:zoom-in-95 data-[closed]:animate-out data-[closed]:fade-out-0 data-[closed]:zoom-out-95">
+          <KSelect.Content class="z-50 min-w-[var(--kb-popper-anchor-width)] origin-(--kb-select-content-transform-origin) overflow-hidden rounded-xl border border-border bg-card shadow-lg duration-100 slide-in-from-top-2 data-[expanded]:animate-in data-[expanded]:fade-in-0 data-[expanded]:zoom-in-95 data-[closed]:animate-out data-[closed]:fade-out-0 data-[closed]:zoom-out-95">
             <KSelect.Listbox class="m-0 max-h-64 overflow-auto p-1 outline-none" />
           </KSelect.Content>
         </KSelect.Portal>

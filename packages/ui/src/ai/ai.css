@@ -1,0 +1,29 @@
+/* Shared styles for the AI chat kit (packages/ui/src/ai), ported from Pasta UI (pastaui.com). Imported by an app's
+   global.css after the theme. Each group of components adds its own keyframes in a file beside this one. */
+:root {
+  --card-outline: rgb(25 24 19 / 0.09);
+  --card-shadow: 0 0 0 0.5px var(--card-outline), 0 3px 6px -2px rgb(0 0 0 / 0.02), 0 1px 1px 0 rgb(0 0 0 / 0.04);
+  --linear-surface-shadow: 0 3px 6px -2px rgb(0 0 0 / 0.02), 0 1px 1px 0 rgb(0 0 0 / 0.04);
+}
+@theme inline {
+  --shadow-card: var(--card-shadow);
+  --shadow-linear-surface: var(--linear-surface-shadow);
+}
+@utility card-heading {
+  font-family: var(--font-sans);
+  font-size: 0.8438rem;
+  font-weight: 500;
+  letter-spacing: -0.05px;
+}
+@utility metadata-label {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 450;
+  line-height: 1.125rem;
+  letter-spacing: -0.05px;
+  color: var(--muted-foreground);
+}
+
+/* A borderless field inside a box that is itself the control (the tools search, a plan step, a custom suggestion):
+   the theme's global focus outline is dropped, since the box around it carries the focus cue. */
+.ai-plain:focus-visible { outline: none; }

@@ -1,0 +1,46 @@
+---
+// The docs chrome: top bar, the list of docs on the left, the page on the right. Used by every markdown doc
+// (pages/docs/[...slug].astro) and by the live component gallery (pages/docs/components/gallery.astro).
+import { getCollection } from 'astro:content'
+import Html from './Html.astro'
+import { LANDING_URL } from '@base/config'
+import { Logo } from '@base/ui'
+
+interface Props { title: string; current: string }
+const { title, current } = Astro.props
+const docs = (await getCollection('docs')).sort((a, b) => a.data.order - b.data.order)
+// Pages that sit under a doc in the list, rather than being a doc of their own.
+const SUB: Record<string, { href: string; label: string }[]> = { components: [{ href: '/docs/components/gallery', label: 'Live gallery' }] }
+const link = 'block rounded-lg px-2.5 text-muted-foreground no-underline hover:bg-foreground/[0.04] hover:text-foreground aria-[current=page]:bg-foreground/[0.07] aria-[current=page]:font-medium aria-[current=page]:text-foreground'
+---
+<Html title={title}>
+  <div class="min-h-full bg-card">
+    <header class="flex h-14 items-center justify-between border-b border-border px-5">
+      <a href="/docs" class="text-foreground no-underline"><Logo serif /></a>
+      <nav aria-label="Site" class="flex items-center gap-5 text-[0.875rem]">
+        <a href={LANDING_URL} class="text-muted-foreground no-underline hover:text-foreground">Website</a>
+        <a href="/app" class="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground no-underline hover:bg-primary-hover">Open app</a>
+      </nav>
+    </header>
+    <div class="mx-auto flex max-w-6xl flex-wrap gap-10 px-5 py-10">
+      <nav aria-label="Docs" class="w-full shrink-0 md:w-56">
+        <p class="m-0 mb-3 text-[0.75rem] font-medium uppercase tracking-[0.06em] text-muted-foreground/70">Documentation</p>
+        <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
+          {docs.map(d => (
+            <li>
+              <a href={`/docs/${d.id}`} aria-current={d.id === current ? 'page' : undefined} class={`${link} py-2 text-[0.9375rem]`}>{d.data.title}</a>
+              {SUB[d.id] && (
+                <ul class="m-0 mt-0.5 flex list-none flex-col gap-0.5 p-0 pl-3">
+                  {SUB[d.id].map(s => <li><a href={s.href} aria-current={s.href === current ? 'page' : undefined} class={`${link} py-1.5 text-[0.875rem]`}>{s.label}</a></li>)}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div class="min-w-0 flex-[999_1_560px]">
+        <slot />
+      </div>
+    </div>
+  </div>
+</Html>

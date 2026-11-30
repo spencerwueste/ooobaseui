@@ -25,5 +25,5 @@ export const Badge = (p: ParentProps<{ tone?: Tone; icon?: IconComponent; class?
 
 /** A count chip, as list pages show after their name. */
 export const Count = (p: { n: number }) => (
-  <span class="inline-flex h-5 shrink-0 items-center rounded-md bg-foreground/[0.07] px-1.5 font-mono text-[0.6875rem] text-muted-foreground" aria-label={`${p.n} total`}>{p.n}</span>
+  <span class="count inline-flex h-5 shrink-0 items-center rounded-md bg-foreground/[0.07] px-1.5 font-mono text-[0.6875rem] text-muted-foreground" aria-label={`${p.n} total`}>{p.n}</span>
 )

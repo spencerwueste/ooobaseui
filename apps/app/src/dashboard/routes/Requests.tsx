@@ -1,13 +1,16 @@
-import { createMemo, createSignal } from 'solid-js'
-import { useNavigate, useSearchParams } from '@solidjs/router'
-import { Button, Field, Input, Modal, SearchButton, Segmented, Textarea } from '@base/ui'
-import { Select } from '@base/ui/select'
+import { createMemo } from 'solid-js'
+import { A, useNavigate, useSearchParams } from '@solidjs/router'
+import { Button, SearchButton, Segmented, buttonClass } from '@base/ui'
 import { Pagination, clampPage } from '@base/ui/pagination'
+import Blocks from 'lucide-solid/icons/blocks'
 import Plus from 'lucide-solid/icons/plus'
 import { requests, loaded, create } from '../stores/requests'
 import { Page } from '../components/Page'
 import { RequestTable } from '../components/RequestTable'
-import type { Priority, Status } from '../../data/fake'
+import { NewRequestDialog } from '../components/NewRequestDialog'
+import { IN_DIALOG, namesOn } from '../requests/demos'
+import { useSummon } from '../requests/summon'
+import type { Status } from '../../data/fake'
 
 type Filter = 'all' | 'open' | Status
 const FILTERS: { value: Filter; label: string }[] = [
@@ -35,73 +38,30 @@ export default function Requests() {
   const visible = createMemo(() => rows().slice(page() * pageSize(), (page() + 1) * pageSize()))
   const first = () => (rows().length ? page() * pageSize() + 1 : 0)
   const last = () => Math.min(rows().length, (page() + 1) * pageSize())
+  const nav = useNavigate()
+  // /requests/components points at what this page uses (?show=<Name>); the form's parts live in the dialog, so open it.
+  useSummon({ names: namesOn('list'), extra: name => (IN_DIALOG.includes(name) ? { new: '1' } : {}) })
 
   return (
     <Page crumbs={[{ label: 'Requests' }]} count={rows().length}
       actions={<>
-        <SearchButton label="Search requests" value={q()} onInput={v => setParams({ q: v || undefined, page: undefined }, { replace: true })} />
-        <Button variant="primary" onClick={() => setParams({ new: '1' })}><Plus class="size-4" stroke-width={2} />New request</Button>
+        <span data-component="SearchButton" class="flex"><SearchButton label="Search requests" value={q()} onInput={v => setParams({ q: v || undefined, page: undefined }, { replace: true })} /></span>
+        <span data-component="Segmented" class="flex"><Segmented label="Filter by status" value={filter()} onChange={v => setParams({ status: v === 'all' ? undefined : v, page: undefined }, { replace: true })} options={FILTERS} /></span>
+        <A href="/requests/components" class={buttonClass('outline')} title="Every component the Requests pages are built from"><Blocks class="size-4" stroke-width={1.75} />Components</A>
+        <Button data-component="Button" variant="primary" onClick={() => setParams({ new: '1' })}><Plus class="size-4" stroke-width={2} />New request</Button>
       </>}>
-      {/* The rows scroll in their own area so the filters above and the pager below stay put. */}
+      {/* The rows scroll in their own area so the header above and the pager below stay put. */}
       <div class="flex h-full min-h-[24rem] flex-col">
-        <div class="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3">
-          <Segmented label="Filter by status" value={filter()} onChange={v => setParams({ status: v === 'all' ? undefined : v, page: undefined }, { replace: true })} options={FILTERS} />
-        </div>
-        <div class="min-h-0 flex-1 overflow-y-auto border-b border-border">
+        <div data-component="RequestTable Table EmptyRow" class="min-h-0 flex-1 overflow-y-auto border-b border-border">
           <RequestTable rows={visible()} empty={loaded() ? 'No requests match' : 'Loading…'} />
         </div>
-        <Pagination class="min-h-11 shrink-0 px-4 py-2.5"
+        <div data-component="Pagination" class="shrink-0"><Pagination class="min-h-11 px-4 py-2.5"
           page={page()} pageSize={pageSize()} total={rows().length} pageSizeOptions={PAGE_SIZES}
           onPage={p => setParams({ page: p > 0 ? String(p + 1) : undefined })}
           onPageSize={n => setParams({ perPage: n === DEFAULT_PAGE_SIZE ? undefined : String(n), page: undefined }, { replace: true })}
-          summary={<span>{rows().length ? `${first()}–${last()} of ${rows().length} requests` : 'No requests'}</span>} />
+          summary={<span>{rows().length ? `${first()}–${last()} of ${rows().length} requests` : 'No requests'}</span>} /></div>
       </div>
-      <NewRequest open={params.new === '1'} onClose={() => setParams({ new: undefined }, { replace: true })} />
+      <NewRequestDialog open={params.new === '1'} onClose={() => setParams({ new: undefined }, { replace: true })} onCreate={input => nav(`/requests/${create(input)}`)} />
     </Page>
-  )
-}
-
-function NewRequest(props: { open: boolean; onClose: () => void }) {
-  const nav = useNavigate()
-  const [title, setTitle] = createSignal('')
-  const [customer, setCustomer] = createSignal('')
-  const [team, setTeam] = createSignal('Operations')
-  const [priority, setPriority] = createSignal<Priority>('normal')
-  const [amount, setAmount] = createSignal('')
-  const [notes, setNotes] = createSignal('')
-  const [tried, setTried] = createSignal(false)
-  const missing = () => !title().trim() || !customer().trim()
-  const submit = (e: Event) => {
-    e.preventDefault()
-    setTried(true)
-    if (missing()) return
-    const id = create({ title: title().trim(), customer: customer().trim(), team: team(), priority: priority(), amount: Number(amount()) || 0, notes: notes().trim() })
-    props.onClose()
-    nav(`/requests/${id}`)
-  }
-  return (
-    <Modal open={props.open} onClose={props.onClose} title="New request"
-      footer={<><Button onClick={props.onClose}>Cancel</Button><Button variant="primary" type="submit" form="new-request">Create draft</Button></>}>
-      <form id="new-request" class="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
-        <Field label="Title" required class="sm:col-span-2" error={tried() && !title().trim() ? 'Give the request a title' : undefined}>
-          <Input value={title()} onInput={e => setTitle(e.currentTarget.value)} placeholder="e.g. Software purchase" aria-invalid={tried() && !title().trim()} />
-        </Field>
-        <Field label="Customer or vendor" required error={tried() && !customer().trim() ? 'Who is this for?' : undefined}>
-          <Input value={customer()} onInput={e => setCustomer(e.currentTarget.value)} aria-invalid={tried() && !customer().trim()} />
-        </Field>
-        <Field label="Amount (USD)"><Input type="number" min="0" step="50" value={amount()} onInput={e => setAmount(e.currentTarget.value)} /></Field>
-        <Field label="Team">
-          <Select value={team()} onChange={e => setTeam(e.currentTarget.value)} aria-label="Team">
-            <option>Operations</option><option>Finance</option><option>Legal</option><option>IT</option><option>People</option>
-          </Select>
-        </Field>
-        <Field label="Priority">
-          <Select value={priority()} onChange={e => setPriority(e.currentTarget.value as Priority)} aria-label="Priority">
-            <option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option>
-          </Select>
-        </Field>
-        <Field label="Notes" class="sm:col-span-2"><Textarea value={notes()} onInput={e => setNotes(e.currentTarget.value)} /></Field>
-      </form>
-    </Modal>
   )
 }

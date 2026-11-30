@@ -26,9 +26,9 @@ export const TH = (p: ParentProps<{ class?: string; style?: JSX.CSSProperties; i
 )
 
 /** A row; `onOpen` makes the whole row open its record (clicks on links and controls inside still do their own thing). */
-export function TR(props: ParentProps<{ onOpen?: () => void; class?: string }>) {
+export function TR(props: ParentProps<{ onOpen?: () => void; class?: string; ask?: string }>) {
   return (
-    <tr class={cx('border-b border-border/50 transition-colors duration-150 ease-out hover:bg-foreground/[0.06]', props.onOpen && 'cursor-pointer', props.class)}
+    <tr data-ask={props.ask} class={cx('border-b border-border/50 transition-colors duration-150 ease-out hover:bg-foreground/[0.06]', props.onOpen && 'cursor-pointer', props.class)}
       onClick={e => { if (props.onOpen && !(e.target as HTMLElement).closest('a, button, input, select, [role=checkbox]')) props.onOpen() }}>
       {props.children}
     </tr>

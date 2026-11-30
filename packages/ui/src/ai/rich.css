@@ -1,0 +1,60 @@
+/* Keyframes and helper classes for the "rich" group of the AI kit (Citations, RetrievalChunks, FileTree,
+   FeedbackDialog, ResearchReport). They stand in for the motion/react animations of the Pasta UI sources. */
+
+/* Citations: Kobalte's collapsible content, height from --kb-collapsible-content-height. */
+@keyframes rich-collapsible-down {
+  from { height: 0; opacity: 0; }
+  to { height: var(--kb-collapsible-content-height); opacity: 1; }
+}
+@keyframes rich-collapsible-up {
+  from { height: var(--kb-collapsible-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}
+.rich-collapsible { overflow: hidden; }
+.rich-collapsible[data-expanded] { animation: rich-collapsible-down 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.rich-collapsible[data-closed] { animation: rich-collapsible-up 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* RetrievalChunks: a row arriving, and its relevance bar growing to the score. */
+@keyframes rich-chunk-in {
+  from { opacity: 0; transform: translateY(6px); filter: blur(3px); }
+}
+.rich-chunk-in { animation: rich-chunk-in 300ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+@keyframes rich-grow-x {
+  from { transform: scaleX(0); }
+}
+.rich-grow-x { animation: rich-grow-x 600ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+
+/* FileTree folders and the FeedbackDialog form: reveal by height (a one-row grid going from 0fr to 1fr). */
+@keyframes rich-reveal {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to { grid-template-rows: 1fr; opacity: 1; }
+}
+.rich-reveal { display: grid; grid-template-rows: 1fr; animation: rich-reveal 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.rich-reveal > * { min-height: 0; overflow: hidden; }
+.rich-reveal-slow { animation-duration: 250ms; }
+
+/* FeedbackDialog: the thumb pops when chosen. */
+@keyframes rich-thumb-up {
+  50% { transform: scale(1.25) rotate(-12deg); }
+}
+@keyframes rich-thumb-down {
+  50% { transform: scale(1.25) rotate(12deg); }
+}
+.rich-thumb-up { animation: rich-thumb-up 350ms cubic-bezier(0.23, 1, 0.32, 1); }
+.rich-thumb-down { animation: rich-thumb-down 350ms cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* ResearchReport: sections fade up the first time they scroll into view; the reading bar follows the scroll. */
+.rich-report-section {
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(4px);
+  transition: opacity 500ms cubic-bezier(0.23, 1, 0.32, 1), transform 500ms cubic-bezier(0.23, 1, 0.32, 1), filter 500ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.rich-report-section[data-inview] { opacity: 1; transform: none; filter: none; }
+.rich-report-progress { transition: transform 150ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rich-collapsible[data-expanded], .rich-collapsible[data-closed], .rich-chunk-in, .rich-grow-x, .rich-reveal, .rich-thumb-up, .rich-thumb-down { animation: none; }
+  .rich-report-section { transform: none; filter: none; transition: opacity 200ms ease-out; }
+  .rich-report-progress { transition: none; }
+}
